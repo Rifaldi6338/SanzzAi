@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <title>SanzzAI - Android Material 3</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Roboto & Inter untuk nuansa Android Material Design 3 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Marked.js untuk merender Markdown balasan AI -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Roboto', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            m3: {
+              primary: '#1A56DB',
+              primaryDark: '#93C5FD',
+              onPrimary: '#FFFFFF',
+              onPrimaryDark: '#0A2558',
+              container: '#DBEAFE',
+              containerDark: '#1E3A8A',
+              onContainer: '#0F172A',
+              onContainerDark: '#EFF6FF',
+              surface: '#F7F9FC',
+              surfaceDark: '#10131A',
+              surfaceContainer: '#EDF2FA',
+              surfaceContainerDark: '#1B202C',
+              outline: '#74777F',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Roboto', 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Efek sentuhan ala Android Material Ripple / State Layer */
+    .m3-touch {
+      position: relative;
+      overflow: hidden;
+      transition: background-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+    }
+    .m3-touch:active {
+      transform: scale(0.97);
+    }
+
+    /* Scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(116, 119, 127, 0.35);
+      border-radius: 9999px;
+    }
+
+    /* Skala ukuran teks chat dinamis */
+    .chat-font-sm { font-size: 13.5px; line-height: 1.5; }
+    .chat-font-md { font-size: 15px; line-height: 1.6; }
+    .chat-font-lg { font-size: 17px; line-height: 1.65; }
+
+    /* Styling Markdown pada gelembung balasan AI */
+    .prose-m3 p { margin-bottom: 0.65rem; }
+    .prose-m3 p:last-child { margin-bottom: 0; }
+    .prose-m3 pre {
+      background-color: #161922;
+      color: #E2E8F0;
+      padding: 0.75rem 0.85rem;
+      border-radius: 0.95rem;
+      overflow-x: auto;
+      font-size: 0.82em;
+      margin: 0.6rem 0;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .prose-m3 code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background-color: rgba(26, 86, 219, 0.1);
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.38rem;
+      font-size: 0.86em;
+    }
+    .dark .prose-m3 code {
+      background-color: rgba(147, 197, 253, 0.16);
+    }
+    .prose-m3 pre code {
+      background-color: transparent;
+      padding: 0;
+    }
+    .prose-m3 ul, .prose-m3 ol {
+      padding-left: 1.25rem;
+      margin-bottom: 0.65rem;
+    }
+    .prose-m3 ul { list-style-type: disc; }
+    .prose-m3 ol { list-style-type: decimal; }
+    .prose-m3 strong { font-weight: 600; }
+
+    /* Range Slider Material 3 */
+    input[type="range"].m3-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(116, 119, 127, 0.3);
+      outline: none;
+    }
+    input[type="range"].m3-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #1A56DB;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+    .dark input[type="range"].m3-slider::-webkit-slider-thumb {
+      background: #93C5FD;
+      border-color: #10131A;
+    }
+
+    /* Animasi mengetik 3 titik Material */
+    .m3-dot {
+      animation: m3Bounce 1.4s infinite ease-in-out both;
+    }
+    .m3-dot:nth-child(1) { animation-delay: -0.32s; }
+    .m3-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes m3Bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-m3-surface text-slate-900 dark:bg-m3-surfaceDark dark:text-slate-100 flex flex-col h-[100dvh] overflow-hidden select-none sm:select-auto transition-colors duration-200">
+
+  <!-- =========================================================
+       TOP APP BAR (Standar Android Material Design 3: 60dp)
+  ========================================================== -->
+  <header class="flex-none h-[60px] bg-m3-surface/95 dark:bg-m3-surfaceDark/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-2 flex items-center justify-between z-20">
+    <!-- Kiri: Tombol Menu 3 Garis + Logo S SanzzAI + Judul -->
+    <div class="flex items-center gap-1.5 min-w-0">
+      <button
+        id="openDrawerBtn"
+        type="button"
+        aria-label="Buka Menu Navigasi"
+        class="m3-touch w-11 h-11 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 flex-none"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+
+      <!-- Logo S Kustom SanzzAI (Top App Bar) -->
+      <div class="w-8 h-8 rounded-xl shadow-xs flex-none overflow-hidden">
+        <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="sanzzGradTop" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2563EB" />
+              <stop offset="50%" stop-color="#6366F1" />
+              <stop offset="100%" stop-color="#06B6D4" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="18" fill="url(#sanzzGradTop)" />
+          <!-- Huruf S Geometris Modern -->
+          <path d="M43 21.5C43 17.8 39.2 15.5 33 15.5H27.5C22.2 15.5 19 18.2 19 22.4C19 26.8 22.3 28.9 28.4 30.1L34.8 31.3C38.5 32 40 33.4 40 35.8C40 38.4 37.5 40 32.8 40H26.5C22.3 40 19.8 38.4 19.2 35.6" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M43.8 24.4C43.2 21.6 40.7 20 36.5 20H31" fill="none" stroke="#A5F3FC" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+        </svg>
+      </div>
+
+      <div class="min-w-0 pr-1">
+        <h1 id="topBarTitle" class="text-[18px] font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate leading-tight">
+          SanzzAI
+        </h1>
+        <p id="topBarSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate leading-none mt-0.5">
+          Google Gemini • gemini-2.5-flash
+        </p>
+      </div>
+    </div>
+
+    <!-- Kanan: Chip Status Provider & Tombol Chat Baru -->
+    <div class="flex items-center gap-1 flex-none">
+      <button
+        id="topProviderBadge"
+        type="button"
+        title="Buka Pengaturan"
+        class="m3-touch h-9 px-2.5 rounded-full bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark border border-slate-200/80 dark:border-slate-700/80 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200"
+      >
+        <span id="topStatusDot" class="w-2 h-2 rounded-full bg-amber-500 flex-none"></span>
+        <span id="topProviderLabel" class="max-w-[72px] truncate">Gemini</span>
+      </button>
+
+      <button
+        id="newChatTopBtn"
+        type="button"
+        aria-label="Chat Baru"
+        title="Chat Baru"
+        class="m3-touch w-11 h-11 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       NAVIGATION DRAWER (Menu 3 Garis Kiri Material Design 3)
+  ========================================================== -->
+  <div
+    id="drawerOverlay"
+    class="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-40 opacity-0 pointer-events-none transition-opacity duration-250"
+  ></div>
+
+  <aside
+    id="navDrawer"
+    aria-label="Menu Utama SanzzAI"
+    class="fixed top-0 left-0 bottom-0 w-[305px] max-w-[84vw] bg-m3-surface dark:bg-[#161A23] z-50 rounded-r-[28px] shadow-2xl flex flex-col justify-between -translate-x-full transition-transform duration-300 ease-out"
+  >
+    <div class="overflow-y-auto">
+      <!-- Header Drawer dengan Logo S Kustom SanzzAI -->
+      <div class="px-6 pt-7 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-4">
+          <div class="w-13 h-13 w-[52px] h-[52px] rounded-2xl shadow-md overflow-hidden">
+            <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sanzzGradDrawer" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#2563EB" />
+                  <stop offset="50%" stop-color="#7C3AED" />
+                  <stop offset="100%" stop-color="#06B6D4" />
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="18" fill="url(#sanzzGradDrawer)" />
+              <path d="M43 21.5C43 17.8 39.2 15.5 33 15.5H27.5C22.2 15.5 19 18.2 19 22.4C19 26.8 22.3 28.9 28.4 30.1L34.8 31.3C38.5 32 40 33.4 40 35.8C40 38.4 37.5 40 32.8 40H26.5C22.3 40 19.8 38.4 19.2 35.6" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="45" cy="43" r="3.5" fill="#67E8F9" />
+            </svg>
+          </div>
+
+          <button
+            id="closeDrawerBtn"
+            type="button"
+            aria-label="Tutup Menu"
+            class="m3-touch w-11 h-11 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">SanzzAI</h2>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-m3-container dark:bg-m3-containerDark text-m3-primary dark:text-m3-primaryDark">
+            Android
+          </span>
+        </div>
+        <div class="mt-1.5 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+          <span id="drawerStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 flex-none"></span>
+          <span id="drawerStatusText" class="truncate">API Key belum diatur</span>
+        </div>
+      </div>
+
+      <!-- Menu Navigasi Utama -->
+      <nav class="p-3 space-y-1.5">
+        <div class="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Navigasi
+        </div>
+
+        <!-- Menu 1: Chat AI -->
+        <button
+          id="navChatBtn"
+          type="button"
+          class="nav-item m3-touch w-full h-13 min-h-[52px] px-4 rounded-full flex items-center gap-3.5 text-sm font-semibold bg-m3-container dark:bg-m3-containerDark text-m3-onContainer dark:text-m3-onContainerDark"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Chat AI</span>
+        </button>
+
+        <!-- Menu 2: Pengaturan Lengkap -->
+        <button
+          id="navSettingsBtn"
+          type="button"
+          class="nav-item m3-touch w-full h-13 min-h-[52px] px-4 rounded-full flex items-center justify-between text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70"
+        >
+          <span class="flex items-center gap-3.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>Pengaturan</span>
+          </span>
+          <span id="drawerKeyAlertBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">
+            Isi Key
+          </span>
+        </button>
+
+        <div class="my-2 border-t border-slate-200/70 dark:border-slate-800/80"></div>
+
+        <div class="px-4 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Tindakan Cepat
+        </div>
+
+        <!-- Hapus Riwayat Chat -->
+        <button
+          id="drawerClearChatBtn"
+          type="button"
+          class="m3-touch w-full h-12 px-4 rounded-full flex items-center gap-3.5 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          </svg>
+          <span>Hapus Riwayat Chat</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Footer Drawer: Toggle Tema & Info Versi -->
+    <div class="p-4 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5">
+      <button
+        id="drawerThemeToggleBtn"
+        type="button"
+        class="m3-touch w-full h-12 px-4 rounded-full bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-200"
+      >
+        <span class="flex items-center gap-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <span>Mode Tampilan</span>
+        </span>
+        <span id="drawerThemeLabel" class="font-semibold text-m3-primary dark:text-m3-primaryDark">Terang</span>
+      </button>
+      <p class="text-center text-[11px] text-slate-400 dark:text-slate-500">
+        SanzzAI v2.0 • Material Design 3
+      </p>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       HALAMAN 1: RUANG CHAT AI (view-chat)
+  ========================================================== -->
+  <section id="view-chat" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+    <!-- Banner Pengingat Ringkas jika API Key belum diisi -->
+    <div id="missingKeyBanner" class="flex-none mx-3 mt-2.5">
+      <button
+        id="goToSettingsFromBannerBtn"
+        type="button"
+        class="m3-touch w-full px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 flex items-center justify-between gap-3 text-left"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6" /><path d="m15.5 7.5 3 3L22 7l-3-3" />
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-amber-900 dark:text-amber-200 truncate">
+              API Key <span id="bannerProviderName">Google Gemini</span> belum diatur
+            </p>
+            <p class="text-[11px] text-amber-700 dark:text-amber-300/90 truncate">
+              Ketuk untuk masuk ke Pengaturan & isi API Key
+            </p>
+          </div>
+        </div>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-700 dark:text-amber-300 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Area Daftar Pesan Percakapan -->
+    <main id="chatScrollArea" class="flex-1 overflow-y-auto px-3.5 py-4">
+      <div id="messagesList" class="max-w-2xl mx-auto space-y-3.5 pb-2">
+        <!-- Kartu Sambutan Awal SanzzAI dengan Logo S Kustom -->
+        <div id="welcomeCard" class="bg-white dark:bg-[#161A23] border border-slate-200/80 dark:border-slate-800 rounded-[26px] p-5 shadow-xs text-center space-y-3 my-2">
+          <div class="w-16 h-16 mx-auto rounded-[20px] shadow-md overflow-hidden">
+            <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sanzzGradWelcome" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#2563EB" />
+                  <stop offset="50%" stop-color="#7C3AED" />
+                  <stop offset="100%" stop-color="#06B6D4" />
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="20" fill="url(#sanzzGradWelcome)" />
+              <path d="M43 21.5C43 17.8 39.2 15.5 33 15.5H27.5C22.2 15.5 19 18.2 19 22.4C19 26.8 22.3 28.9 28.4 30.1L34.8 31.3C38.5 32 40 33.4 40 35.8C40 38.4 37.5 40 32.8 40H26.5C22.3 40 19.8 38.4 19.2 35.6" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="45" cy="43" r="3.5" fill="#67E8F9" />
+            </svg>
+          </div>
+
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Halo! Saya SanzzAI</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm mx-auto mt-1">
+              Asisten AI Android pribadi kamu. Kamu bisa menyalin atau mengedit setiap pesan langsung di ruang obrolan, serta mengatur kecerdasan AI lewat <strong>Menu 3 Garis</strong>.
+            </p>
+          </div>
+
+          <!-- Chip Pertanyaan Cepat Ramah Jempol -->
+          <div class="pt-1 flex flex-wrap justify-center gap-2">
+            <button type="button" class="quick-chip m3-touch min-h-[40px] px-3.5 py-2 rounded-full text-xs font-medium bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700">
+              💡 Beri 5 ide konten kreatif
+            </button>
+            <button type="button" class="quick-chip m3-touch min-h-[40px] px-3.5 py-2 rounded-full text-xs font-medium bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700">
+              ✍️ Perbaiki tata bahasa teks ini
+            </button>
+            <button type="button" class="quick-chip m3-touch min-h-[40px] px-3.5 py-2 rounded-full text-xs font-medium bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700">
+              💻 Buatkan contoh kode HTML sederhana
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Input Bar Khas Android -->
+    <footer class="flex-none bg-m3-surface dark:bg-m3-surfaceDark border-t border-slate-200/70 dark:border-slate-800 px-3 py-2.5 z-10">
+      <form id="chatForm" class="max-w-2xl mx-auto flex items-end gap-2">
+        <div class="flex-1 min-h-[48px] bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark rounded-[26px] border border-slate-200/90 dark:border-slate-700/90 focus-within:border-m3-primary dark:focus-within:border-m3-primaryDark focus-within:ring-2 focus-within:ring-m3-primary/20 px-4 py-2 flex items-center transition">
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Tanya SanzzAI..."
+            class="w-full bg-transparent text-[15px] text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 resize-none max-h-32 focus:outline-none leading-normal py-0.5 select-text"
+          ></textarea>
+        </div>
+
+        <button
+          id="sendBtn"
+          type="submit"
+          aria-label="Kirim Pesan"
+          class="m3-touch flex-none w-12 h-12 rounded-full bg-m3-primary dark:bg-m3-primaryDark text-white dark:text-m3-onPrimaryDark disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center shadow-md"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" />
+          </svg>
+        </button>
+      </form>
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       HALAMAN 2: PENGATURAN LENGKAP SANZZAI (view-settings)
+  ========================================================== -->
+  <section id="view-settings" class="hidden flex-1 overflow-y-auto px-4 py-4">
+    <div class="max-w-xl mx-auto space-y-4 pb-10">
+
+      <!-- =====================================================
+           KARTU A: KONEKSI & API KEY
+      ====================================================== -->
+      <div class="bg-white dark:bg-[#161A23] border border-slate-200/80 dark:border-slate-800 rounded-[24px] p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-m3-container dark:bg-m3-containerDark text-m3-primary dark:text-m3-primaryDark flex items-center justify-center flex-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6" /><path d="m15.5 7.5 3 3L22 7l-3-3" />
+              </svg>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Koneksi & API Key</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Pilih penyedia AI & kelola kunci akses</p>
+            </div>
+          </div>
+          <span id="settingsSavedPill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 flex-none">
+            Belum ada key
+          </span>
+        </div>
+
+        <!-- Grid Pilihan Provider -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" data-provider="gemini" class="provider-card m3-touch min-h-[54px] px-3.5 py-2.5 rounded-2xl border text-left flex flex-col justify-center">
+            <span class="text-xs font-bold">Google Gemini</span>
+            <span class="text-[11px] opacity-75">AI Studio Key</span>
+          </button>
+
+          <button type="button" data-provider="openai" class="provider-card m3-touch min-h-[54px] px-3.5 py-2.5 rounded-2xl border text-left flex flex-col justify-center">
+            <span class="text-xs font-bold">OpenAI</span>
+            <span class="text-[11px] opacity-75">GPT-4o / o3-mini</span>
+          </button>
+
+          <button type="button" data-provider="openrouter" class="provider-card m3-touch min-h-[54px] px-3.5 py-2.5 rounded-2xl border text-left flex flex-col justify-center">
+            <span class="text-xs font-bold">OpenRouter</span>
+            <span class="text-[11px] opacity-75">Multi-Model API</span>
+          </button>
+
+          <button type="button" data-provider="custom" class="provider-card m3-touch min-h-[54px] px-3.5 py-2.5 rounded-2xl border text-left flex flex-col justify-center">
+            <span class="text-xs font-bold">Custom API</span>
+            <span class="text-[11px] opacity-75">OpenAI-Compatible</span>
+          </button>
+        </div>
+
+        <div class="pt-1 border-t border-slate-100 dark:border-slate-800/80 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span id="configProviderLabel" class="text-xs font-bold text-slate-800 dark:text-slate-200">Konfigurasi Google Gemini</span>
+            <div id="providerHelpLinkContainer" class="text-xs"></div>
+          </div>
+
+          <!-- Input API Key -->
+          <div class="space-y-1.5">
+            <label for="apiKeyInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300">
+              API Key
+            </label>
+            <div class="relative">
+              <input
+                id="apiKeyInput"
+                type="password"
+                placeholder="Tempel API Key di sini..."
+                autocomplete="off"
+                class="w-full h-12 pl-4 pr-12 rounded-2xl bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark border border-slate-300/80 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-m3-primary dark:focus:border-m3-primaryDark focus:ring-2 focus:ring-m3-primary/20 select-text"
+              />
+              <button
+                id="toggleKeyVisibilityBtn"
+                type="button"
+                aria-label="Tampilkan atau sembunyikan API Key"
+                class="m3-touch absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Base URL (Khusus Custom OpenAI-Compatible) -->
+          <div id="customBaseUrlWrapper" class="hidden space-y-1.5">
+            <label for="customBaseUrlInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Base URL Endpoint
+            </label>
+            <input
+              id="customBaseUrlInput"
+              type="url"
+              placeholder="https://api.groq.com/openai/v1"
+              autocomplete="off"
+              class="w-full h-12 px-4 rounded-2xl bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark border border-slate-300/80 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-m3-primary dark:focus:border-m3-primaryDark focus:ring-2 focus:ring-m3-primary/20 select-text"
+            />
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Mendukung penyedia seperti Groq, Together, Mistral, atau server lokal berformat <code class="text-[10px]">/v1/chat/completions</code>.
+            </p>
+          </div>
+
+          <!-- Input Nama Model + Preset Chips -->
+          <div class="space-y-2">
+            <label for="modelInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Nama Model AI
+            </label>
+            <input
+              id="modelInput"
+              type="text"
+              placeholder="gemini-2.5-flash"
+              autocomplete="off"
+              class="w-full h-12 px-4 rounded-2xl bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark border border-slate-300/80 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-m3-primary dark:focus:border-m3-primaryDark focus:ring-2 focus:ring-m3-primary/20 select-text"
+            />
+
+            <div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">Preset model cepat:</p>
+              <div id="modelPresetsList" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- Tombol Tes Koneksi & Hapus Key -->
+          <div class="pt-1 flex gap-2">
+            <button
+              id="testConnectionBtn"
+              type="button"
+              class="m3-touch flex-1 min-h-[44px] px-4 rounded-full bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark border border-slate-300/80 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-m3-primary dark:text-m3-primaryDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+              <span id="testConnBtnLabel">Tes Koneksi</span>
+            </button>
+
+            <button
+              id="deleteKeyBtn"
+              type="button"
+              class="m3-touch min-h-[44px] px-4 rounded-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 font-semibold text-xs flex items-center justify-center gap-1.5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              </svg>
+              <span>Hapus Key</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           KARTU B: PERILAKU & KECERDASAN AI
+      ====================================================== -->
+      <div class="bg-white dark:bg-[#161A23] border border-slate-200/80 dark:border-slate-800 rounded-[24px] p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-300 flex items-center justify-center flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z" /><path d="M16 14H8a4 4 0 0 0-4 4v2h16v-2a4 4 0 0 0-4-4Z" />
+            </svg>
+          </span>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Perilaku & Kecerdasan AI</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Atur kepribadian & tingkat kreativitas SanzzAI</p>
+          </div>
+        </div>
+
+        <!-- System Prompt -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="systemPromptInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300">
+              System Prompt / Instruksi Sistem
+            </label>
+            <button
+              id="resetSystemPromptBtn"
+              type="button"
+              class="text-[11px] font-semibold text-m3-primary dark:text-m3-primaryDark hover:underline"
+            >
+              Default
+            </button>
+          </div>
+          <textarea
+            id="systemPromptInput"
+            rows="3"
+            placeholder="Kamu adalah SanzzAI, asisten pribadi yang ramah dan membantu..."
+            class="w-full p-3.5 rounded-2xl bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark border border-slate-300/80 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-m3-primary dark:focus:border-m3-primaryDark focus:ring-2 focus:ring-m3-primary/20 select-text"
+          ></textarea>
+        </div>
+
+        <!-- Parameter Temperature -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between">
+            <label for="temperatureSlider" class="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Temperature (Kreativitas)
+            </label>
+            <span id="temperatureValueBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-m3-container dark:bg-m3-containerDark text-m3-primary dark:text-m3-primaryDark">
+              0.7
+            </span>
+          </div>
+          <input
+            id="temperatureSlider"
+            type="range"
+            min="0"
+            max="2"
+            step="0.1"
+            value="0.7"
+            class="m3-slider w-full"
+          />
+          <div class="flex justify-between text-[10px] text-slate-400 dark:text-slate-500">
+            <span>0.0 (Fokus & Akurat)</span>
+            <span>1.0 (Seimbang)</span>
+            <span>2.0 (Sangat Kreatif)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           KARTU C: TAMPILAN, ANTARMUKA & DATA
+      ====================================================== -->
+      <div class="bg-white dark:bg-[#161A23] border border-slate-200/80 dark:border-slate-800 rounded-[24px] p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 flex items-center justify-center flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" />
+            </svg>
+          </span>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Tampilan & Manajemen Data</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Sesuaikan kenyamanan layar HP & cadangkan chat</p>
+          </div>
+        </div>
+
+        <!-- Toggle Tema Gelap / Terang -->
+        <div class="flex items-center justify-between py-1">
+          <div>
+            <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">Tema Gelap (Dark Mode)</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Nyaman di mata saat malam hari</p>
+          </div>
+          <button
+            id="settingsDarkSwitch"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            class="w-14 h-8 rounded-full bg-slate-300 dark:bg-m3-primaryDark p-1 transition-colors duration-200 flex items-center"
+          >
+            <span id="settingsDarkKnob" class="w-6 h-6 rounded-full bg-white dark:bg-m3-onPrimaryDark shadow-sm transform transition-transform duration-200 translate-x-0"></span>
+          </button>
+        </div>
+
+        <!-- Ukuran Teks Chat -->
+        <div class="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+          <label class="block text-xs font-semibold text-slate-800 dark:text-slate-200">
+            Ukuran Teks Obrolan
+          </label>
+          <div class="grid grid-cols-3 gap-2" id="fontSizeSelector">
+            <button type="button" data-fontsize="sm" class="font-size-btn m3-touch min-h-[42px] rounded-2xl border text-xs font-semibold">
+              Kecil
+            </button>
+            <button type="button" data-fontsize="md" class="font-size-btn m3-touch min-h-[42px] rounded-2xl border text-xs font-semibold">
+              Normal
+            </button>
+            <button type="button" data-fontsize="lg" class="font-size-btn m3-touch min-h-[42px] rounded-2xl border text-xs font-semibold">
+              Besar
+            </button>
+          </div>
+        </div>
+
+        <!-- Ekspor Riwayat & Reset Data -->
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+          <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">Cadangan & Reset</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="exportTxtBtn"
+              type="button"
+              class="m3-touch min-h-[44px] px-3 rounded-2xl bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark border border-slate-200/80 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Ekspor .TXT</span>
+            </button>
+
+            <button
+              id="exportJsonBtn"
+              type="button"
+              class="m3-touch min-h-[44px] px-3 rounded-2xl bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark border border-slate-200/80 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Ekspor .JSON</span>
+            </button>
+          </div>
+
+          <button
+            id="resetAllDataBtn"
+            type="button"
+            class="m3-touch w-full min-h-[44px] px-4 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1.5"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+            </svg>
+            <span id="resetAllBtnLabel">Hapus Semua Data & Reset Pabrik</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tombol Simpan Utama Sticky/Bawah -->
+      <button
+        id="saveAllSettingsBtn"
+        type="button"
+        class="m3-touch w-full min-h-[52px] px-6 rounded-full bg-m3-primary dark:bg-m3-primaryDark text-white dark:text-m3-onPrimaryDark font-bold text-sm shadow-md flex items-center justify-center gap-2"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>Simpan Semua Pengaturan</span>
+      </button>
+
+      <!-- Catatan Privasi Lokal -->
+      <div class="rounded-2xl bg-m3-surfaceContainer/80 dark:bg-m3-surfaceContainerDark/80 px-4 py-3 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+        🔒 <strong>Privasi SanzzAI:</strong> Semua API Key, System Prompt, dan riwayat percakapan hanya disimpan secara lokal di browser HP kamu (<code class="text-[10px]">localStorage</code>).
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ANDROID SNACKBAR (Notifikasi Bawah Khas Material 3)
+  ========================================================== -->
+  <div
+    id="androidSnackbar"
+    role="status"
+    class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] px-4 py-3 rounded-xl bg-[#313033] dark:bg-[#E6E1E5] text-[#F4EFF4] dark:text-[#1C1B1F] text-xs font-medium shadow-xl opacity-0 pointer-events-none translate-y-2 transition-all duration-200 flex items-center gap-2"
+  >
+    <span id="snackbarText">Notifikasi</span>
+  </div>
+
+  <script>
+    /**
+     * SanzzAI - Aplikasi Web Chat AI Bergaya Android Material Design 3
+     * Fitur lengkap:
+     * - Logo SVG S geometris kustom & branding SanzzAI
+     * - Navigation Drawer (menu 3 garis) memisahkan Chat AI & Pengaturan Lengkap
+     * - Fitur Edit & Salin teks langsung pada setiap gelembung pesan (User & AI)
+     * - Multi-provider API Key, System Prompt, Temperature, Ukuran Teks, Ekspor & Reset
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      const STORAGE_KEY = 'sanzzai_android_m3_state_v2';
+      const HISTORY_STORAGE_KEY = 'sanzzai_android_m3_history_v2';
+      const THEME_STORAGE_KEY = 'sanzzai_android_m3_theme_v2';
+      const DEFAULT_SYSTEM_PROMPT = 'Kamu adalah SanzzAI, asisten pribadi Android yang ramah, cerdas, dan membantu. Jawablah dengan bahasa Indonesia yang jelas dan rapi.';
+
+      const PROVIDERS = {
+        gemini: {
+          shortName: 'Gemini',
+          fullName: 'Google Gemini',
+          defaultModel: 'gemini-2.5-flash',
+          placeholderKey: 'AIzaSy...',
+          presets: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite'],
+          helpLink: '<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="font-semibold text-m3-primary dark:text-m3-primaryDark underline">Buat Key Gratis ↗</a>'
+        },
+        openai: {
+          shortName: 'OpenAI',
+          fullName: 'OpenAI',
+          defaultModel: 'gpt-4o-mini',
+          placeholderKey: 'sk-...',
+          presets: ['gpt-4o-mini', 'gpt-4o', 'o3-mini'],
+          helpLink: '<a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" class="font-semibold text-m3-primary dark:text-m3-primaryDark underline">Dapatkan Key ↗</a>'
+        },
+        openrouter: {
+          shortName: 'OpenRouter',
+          fullName: 'OpenRouter',
+          defaultModel: 'openai/gpt-4o-mini',
+          placeholderKey: 'sk-or-v1-...',
+          presets: [
+            'openai/gpt-4o-mini',
+            'google/gemini-2.5-flash',
+            'anthropic/claude-3.5-sonnet',
+            'deepseek/deepseek-chat'
+          ],
+          helpLink: '<a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" class="font-semibold text-m3-primary dark:text-m3-primaryDark underline">Dapatkan Key ↗</a>'
+        },
+        custom: {
+          shortName: 'Custom API',
+          fullName: 'Custom (OpenAI-Compatible)',
+          defaultModel: 'llama-3.3-70b-versatile',
+          placeholderKey: 'gsk_... atau token API',
+          presets: ['llama-3.3-70b-versatile', 'gpt-4o-mini', 'qwen2.5-coder-32b-instruct'],
+          helpLink: '<span class="text-[11px] text-slate-500 dark:text-slate-400">Format /v1</span>'
+        }
+      };
+
+      // Elemen Navigasi & Top App Bar
+      const openDrawerBtn = document.getElementById('openDrawerBtn');
+      const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+      const navDrawer = document.getElementById('navDrawer');
+      const drawerOverlay = document.getElementById('drawerOverlay');
+      const navChatBtn = document.getElementById('navChatBtn');
+      const navSettingsBtn = document.getElementById('navSettingsBtn');
+      const drawerClearChatBtn = document.getElementById('drawerClearChatBtn');
+      const drawerThemeToggleBtn = document.getElementById('drawerThemeToggleBtn');
+      const drawerThemeLabel = document.getElementById('drawerThemeLabel');
+
+      const viewChat = document.getElementById('view-chat');
+      const viewSettings = document.getElementById('view-settings');
+      const topBarTitle = document.getElementById('topBarTitle');
+      const topBarSubtitle = document.getElementById('topBarSubtitle');
+      const topProviderBadge = document.getElementById('topProviderBadge');
+      const topProviderLabel = document.getElementById('topProviderLabel');
+      const topStatusDot = document.getElementById('topStatusDot');
+      const newChatTopBtn = document.getElementById('newChatTopBtn');
+
+      // Status Drawer
+      const drawerStatusDot = document.getElementById('drawerStatusDot');
+      const drawerStatusText = document.getElementById('drawerStatusText');
+      const drawerKeyAlertBadge = document.getElementById('drawerKeyAlertBadge');
+
+      // Elemen Chat
+      const missingKeyBanner = document.getElementById('missingKeyBanner');
+      const bannerProviderName = document.getElementById('bannerProviderName');
+      const goToSettingsFromBannerBtn = document.getElementById('goToSettingsFromBannerBtn');
+      const chatScrollArea = document.getElementById('chatScrollArea');
+      const messagesList = document.getElementById('messagesList');
+      const welcomeCard = document.getElementById('welcomeCard');
+      const chatForm = document.getElementById('chatForm');
+      const promptInput = document.getElementById('promptInput');
+      const sendBtn = document.getElementById('sendBtn');
+
+      // Elemen Pengaturan Lengkap
+      const providerCards = document.querySelectorAll('.provider-card');
+      const settingsSavedPill = document.getElementById('settingsSavedPill');
+      const configProviderLabel = document.getElementById('configProviderLabel');
+      const providerHelpLinkContainer = document.getElementById('providerHelpLinkContainer');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const toggleKeyVisibilityBtn = document.getElementById('toggleKeyVisibilityBtn');
+      const customBaseUrlWrapper = document.getElementById('customBaseUrlWrapper');
+      const customBaseUrlInput = document.getElementById('customBaseUrlInput');
+      const modelInput = document.getElementById('modelInput');
+      const modelPresetsList = document.getElementById('modelPresetsList');
+      const testConnectionBtn = document.getElementById('testConnectionBtn');
+      const testConnBtnLabel = document.getElementById('testConnBtnLabel');
+      const deleteKeyBtn = document.getElementById('deleteKeyBtn');
+
+      const systemPromptInput = document.getElementById('systemPromptInput');
+      const resetSystemPromptBtn = document.getElementById('resetSystemPromptBtn');
+      const temperatureSlider = document.getElementById('temperatureSlider');
+      const temperatureValueBadge = document.getElementById('temperatureValueBadge');
+
+      const settingsDarkSwitch = document.getElementById('settingsDarkSwitch');
+      const settingsDarkKnob = document.getElementById('settingsDarkKnob');
+      const fontSizeBtns = document.querySelectorAll('.font-size-btn');
+      const exportTxtBtn = document.getElementById('exportTxtBtn');
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      const resetAllDataBtn = document.getElementById('resetAllDataBtn');
+      const resetAllBtnLabel = document.getElementById('resetAllBtnLabel');
+      const saveAllSettingsBtn = document.getElementById('saveAllSettingsBtn');
+
+      // Snackbar
+      const androidSnackbar = document.getElementById('androidSnackbar');
+      const snackbarText = document.getElementById('snackbarText');
+
+      // State Aplikasi
+      let conversationHistory = loadChatHistory();
+      let editingMessageIndex = null;
+      let isSending = false;
+      let snackbarTimer = null;
+      let resetConfirmArmed = false;
+
+      function getDefaultState() {
+        let migratedGeminiKey = '';
+        try {
+          const prevM3 = JSON.parse(localStorage.getItem('android_m3_ai_assistant_v1') || 'null');
+          if (prevM3?.providers?.gemini?.apiKey) {
+            migratedGeminiKey = prevM3.providers.gemini.apiKey;
+          }
+        } catch (e) {
+          migratedGeminiKey = '';
+        }
+
+        return {
+          activeProvider: 'gemini',
+          systemPrompt: DEFAULT_SYSTEM_PROMPT,
+          temperature: 0.7,
+          fontSize: 'md', // 'sm' | 'md' | 'lg'
+          providers: {
+            gemini: { apiKey: migratedGeminiKey, model: 'gemini-2.5-flash', baseUrl: '' },
+            openai: { apiKey: '', model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1' },
+            openrouter: { apiKey: '', model: 'openai/gpt-4o-mini', baseUrl: 'https://openrouter.ai/api/v1' },
+            custom: { apiKey: '', model: 'llama-3.3-70b-versatile', baseUrl: '' }
+          }
+        };
+      }
+
+      let appState = loadAppState();
+
+      function loadAppState() {
+        const fallback = getDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          const merged = {};
+          Object.keys(PROVIDERS).forEach((key) => {
+            merged[key] = {
+              ...fallback.providers[key],
+              ...(parsed.providers && parsed.providers[key] ? parsed.providers[key] : {})
+            };
+          });
+          return {
+            activeProvider: PROVIDERS[parsed.activeProvider] ? parsed.activeProvider : 'gemini',
+            systemPrompt: typeof parsed.systemPrompt === 'string' ? parsed.systemPrompt : DEFAULT_SYSTEM_PROMPT,
+            temperature: typeof parsed.temperature === 'number' ? parsed.temperature : 0.7,
+            fontSize: ['sm', 'md', 'lg'].includes(parsed.fontSize) ? parsed.fontSize : 'md',
+            providers: merged
+          };
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function persistAppState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          showSnackbar('Gagal menyimpan ke memori browser HP');
+        }
+      }
+
+      function loadChatHistory() {
+        try {
+          const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+          const parsed = JSON.parse(raw || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function persistChatHistory() {
+        try {
+          localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(conversationHistory));
+        } catch (e) {
+          // Abaikan jika quota penuh
+        }
+      }
+
+      function getActiveProviderId() {
+        return appState.activeProvider;
+      }
+
+      function getActiveProviderData() {
+        return appState.providers[getActiveProviderId()];
+      }
+
+      function getFontSizeClass() {
+        if (appState.fontSize === 'sm') return 'chat-font-sm';
+        if (appState.fontSize === 'lg') return 'chat-font-lg';
+        return 'chat-font-md';
+      }
+
+      // =========================================================
+      // 1. SNACKBAR ANDROID & TEMA GELAP/TERANG
+      // =========================================================
+      function showSnackbar(message) {
+        snackbarText.textContent = message;
+        androidSnackbar.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+        androidSnackbar.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(snackbarTimer);
+        snackbarTimer = setTimeout(() => {
+          androidSnackbar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+          androidSnackbar.classList.remove('opacity-100', 'translate-y-0');
+        }, 2800);
+      }
+
+      function syncThemeUI(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        drawerThemeLabel.textContent = isDark ? 'Gelap' : 'Terang';
+        settingsDarkSwitch.setAttribute('aria-checked', String(isDark));
+        if (isDark) {
+          settingsDarkKnob.classList.remove('translate-x-0');
+          settingsDarkKnob.classList.add('translate-x-6');
+        } else {
+          settingsDarkKnob.classList.remove('translate-x-6');
+          settingsDarkKnob.classList.add('translate-x-0');
+        }
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        const isDark = saved === 'dark';
+        syncThemeUI(isDark);
+      }
+
+      function toggleTheme() {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        localStorage.setItem(THEME_STORAGE_KEY, nextDark ? 'dark' : 'light');
+        syncThemeUI(nextDark);
+      }
+
+      drawerThemeToggleBtn.addEventListener('click', toggleTheme);
+      settingsDarkSwitch.addEventListener('click', toggleTheme);
+
+      // =========================================================
+      // 2. NAVIGATION DRAWER (MENU 3 GARIS) & PERPINDAHAN HALAMAN
+      // =========================================================
+      function openDrawer() {
+        navDrawer.classList.remove('-translate-x-full');
+        navDrawer.classList.add('translate-x-0');
+        drawerOverlay.classList.remove('opacity-0', 'pointer-events-none');
+        drawerOverlay.classList.add('opacity-100');
+      }
+
+      function closeDrawer() {
+        navDrawer.classList.add('-translate-x-full');
+        navDrawer.classList.remove('translate-x-0');
+        drawerOverlay.classList.add('opacity-0', 'pointer-events-none');
+        drawerOverlay.classList.remove('opacity-100');
+      }
+
+      function switchView(targetViewId) {
+        if (targetViewId === 'view-chat') {
+          viewChat.classList.remove('hidden');
+          viewSettings.classList.add('hidden');
+          topBarTitle.textContent = 'SanzzAI';
+          newChatTopBtn.classList.remove('hidden');
+
+          navChatBtn.className = 'nav-item m3-touch w-full h-13 min-h-[52px] px-4 rounded-full flex items-center gap-3.5 text-sm font-semibold bg-m3-container dark:bg-m3-containerDark text-m3-onContainer dark:text-m3-onContainerDark';
+          navSettingsBtn.className = 'nav-item m3-touch w-full h-13 min-h-[52px] px-4 rounded-full flex items-center justify-between text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70';
+        } else {
+          viewChat.classList.add('hidden');
+          viewSettings.classList.remove('hidden');
+          topBarTitle.textContent = 'Pengaturan';
+          newChatTopBtn.classList.add('hidden');
+
+          navSettingsBtn.className = 'nav-item m3-touch w-full h-13 min-h-[52px] px-4 rounded-full flex items-center justify-between text-sm font-semibold bg-m3-container dark:bg-m3-containerDark text-m3-onContainer dark:text-m3-onContainerDark';
+          navChatBtn.className = 'nav-item m3-touch w-full h-13 min-h-[52px] px-4 rounded-full flex items-center gap-3.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70';
+          renderSettingsForm();
+        }
+
+        closeDrawer();
+      }
+
+      openDrawerBtn.addEventListener('click', openDrawer);
+      closeDrawerBtn.addEventListener('click', closeDrawer);
+      drawerOverlay.addEventListener('click', closeDrawer);
+
+      navChatBtn.addEventListener('click', () => switchView('view-chat'));
+      navSettingsBtn.addEventListener('click', () => switchView('view-settings'));
+      topProviderBadge.addEventListener('click', () => switchView('view-settings'));
+      goToSettingsFromBannerBtn.addEventListener('click', () => switchView('view-settings'));
+
+      // =========================================================
+      // 3. SINKRONISASI STATUS & HALAMAN PENGATURAN LENGKAP
+      // =========================================================
+      function updateAllStatusIndicators() {
+        const provId = getActiveProviderId();
+        const meta = PROVIDERS[provId];
+        const data = getActiveProviderData();
+        const modelName = (data.model || meta.defaultModel).trim();
+        const hasKey = Boolean((data.apiKey || '').trim());
+
+        topBarSubtitle.textContent = `${meta.fullName} • ${modelName}`;
+        topProviderLabel.textContent = meta.shortName;
+        bannerProviderName.textContent = meta.fullName;
+
+        if (hasKey) {
+          topStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 flex-none';
+          drawerStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 flex-none';
+          drawerStatusText.textContent = `${meta.shortName} • API Key Aktif`;
+          drawerKeyAlertBadge.classList.add('hidden');
+          missingKeyBanner.classList.add('hidden');
+
+          settingsSavedPill.textContent = '✓ Key Aktif';
+          settingsSavedPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex-none';
+        } else {
+          topStatusDot.className = 'w-2 h-2 rounded-full bg-amber-500 flex-none';
+          drawerStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 flex-none';
+          drawerStatusText.textContent = `${meta.shortName} • Key Belum Diisi`;
+          drawerKeyAlertBadge.classList.remove('hidden');
+          missingKeyBanner.classList.remove('hidden');
+
+          settingsSavedPill.textContent = 'Belum ada key';
+          settingsSavedPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 flex-none';
+        }
+      }
+
+      function renderPresetChips(provId, selectedModel) {
+        const meta = PROVIDERS[provId];
+        modelPresetsList.innerHTML = '';
+
+        meta.presets.forEach((preset) => {
+          const isSelected = selectedModel.trim() === preset;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = preset;
+          btn.className = isSelected
+            ? 'm3-touch min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold bg-m3-primary dark:bg-m3-primaryDark text-white dark:text-m3-onPrimaryDark shadow-xs'
+            : 'm3-touch min-h-[36px] px-3 py-1.5 rounded-full text-xs font-medium bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700';
+
+          btn.addEventListener('click', () => {
+            modelInput.value = preset;
+            renderPresetChips(provId, preset);
+          });
+
+          modelPresetsList.appendChild(btn);
+        });
+      }
+
+      function renderFontSizeButtons() {
+        fontSizeBtns.forEach((btn) => {
+          const isSelected = btn.dataset.fontsize === appState.fontSize;
+          if (isSelected) {
+            btn.className = 'font-size-btn m3-touch min-h-[42px] rounded-2xl border-2 border-m3-primary dark:border-m3-primaryDark bg-m3-container/70 dark:bg-m3-containerDark/60 text-m3-onContainer dark:text-m3-onContainerDark text-xs font-bold';
+          } else {
+            btn.className = 'font-size-btn m3-touch min-h-[42px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-300 text-xs font-medium';
+          }
+        });
+      }
+
+      function renderSettingsForm() {
+        const provId = getActiveProviderId();
+        const meta = PROVIDERS[provId];
+        const data = getActiveProviderData();
+
+        providerCards.forEach((card) => {
+          const isSelected = card.dataset.provider === provId;
+          if (isSelected) {
+            card.className = 'provider-card m3-touch min-h-[54px] px-3.5 py-2.5 rounded-2xl border-2 border-m3-primary dark:border-m3-primaryDark bg-m3-container/60 dark:bg-m3-containerDark/50 text-m3-onContainer dark:text-m3-onContainerDark text-left flex flex-col justify-center';
+          } else {
+            card.className = 'provider-card m3-touch min-h-[54px] px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-m3-surfaceContainer/50 dark:bg-m3-surfaceContainerDark/50 text-slate-700 dark:text-slate-300 text-left flex flex-col justify-center';
+          }
+        });
+
+        configProviderLabel.textContent = `Konfigurasi ${meta.fullName}`;
+        providerHelpLinkContainer.innerHTML = meta.helpLink;
+        apiKeyInput.placeholder = meta.placeholderKey;
+        apiKeyInput.value = data.apiKey || '';
+        apiKeyInput.type = 'password';
+
+        const currentModel = data.model || meta.defaultModel;
+        modelInput.value = currentModel;
+        renderPresetChips(provId, currentModel);
+
+        if (provId === 'custom') {
+          customBaseUrlWrapper.classList.remove('hidden');
+          customBaseUrlInput.value = data.baseUrl || '';
+        } else {
+          customBaseUrlWrapper.classList.add('hidden');
+        }
+
+        // Perilaku & Kecerdasan AI
+        systemPromptInput.value = appState.systemPrompt ?? DEFAULT_SYSTEM_PROMPT;
+        temperatureSlider.value = String(appState.temperature ?? 0.7);
+        temperatureValueBadge.textContent = Number(temperatureSlider.value).toFixed(1);
+
+        // Ukuran Teks
+        renderFontSizeButtons();
+        updateAllStatusIndicators();
+      }
+
+      providerCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const chosen = card.dataset.provider;
+          if (PROVIDERS[chosen]) {
+            appState.activeProvider = chosen;
+            persistAppState();
+            renderSettingsForm();
+          }
+        });
+      });
+
+      modelInput.addEventListener('input', () => {
+        renderPresetChips(getActiveProviderId(), modelInput.value);
+      });
+
+      toggleKeyVisibilityBtn.addEventListener('click', () => {
+        apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
+      });
+
+      temperatureSlider.addEventListener('input', () => {
+        temperatureValueBadge.textContent = Number(temperatureSlider.value).toFixed(1);
+      });
+
+      resetSystemPromptBtn.addEventListener('click', () => {
+        systemPromptInput.value = DEFAULT_SYSTEM_PROMPT;
+        showSnackbar('System prompt dikembalikan ke default');
+      });
+
+      fontSizeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.fontSize = btn.dataset.fontsize;
+          persistAppState();
+          renderFontSizeButtons();
+          renderAllMessages();
+          showSnackbar(`Ukuran teks obrolan: ${btn.textContent.trim()}`);
+        });
+      });
+
+      // Tes Koneksi API Key
+      testConnectionBtn.addEventListener('click', async () => {
+        const provId = getActiveProviderId();
+        const meta = PROVIDERS[provId];
+        const keyVal = apiKeyInput.value.trim();
+        const modelVal = modelInput.value.trim() || meta.defaultModel;
+        const baseUrlVal = customBaseUrlInput.value.trim();
+
+        if (!keyVal) {
+          showSnackbar('Isi API Key terlebih dahulu untuk mengetes');
+          apiKeyInput.focus();
+          return;
+        }
+        if (provId === 'custom' && !baseUrlVal) {
+          showSnackbar('Isi Base URL terlebih dahulu');
+          customBaseUrlInput.focus();
+          return;
+        }
+
+        testConnectionBtn.disabled = true;
+        testConnBtnLabel.textContent = 'Menguji...';
+
+        try {
+          await requestCompletion(
+            provId,
+            { apiKey: keyVal, model: modelVal, baseUrl: baseUrlVal },
+            [{ role: 'user', content: 'Balas hanya dengan kata: OK' }]
+          );
+          showSnackbar(`✓ Koneksi ke ${meta.shortName} berhasil!`);
+        } catch (err) {
+          const detail = err?.serverMsg || err?.message || 'Koneksi gagal';
+          showSnackbar(`Gagal: ${detail.slice(0, 65)}`);
+        } finally {
+          testConnectionBtn.disabled = false;
+          testConnBtnLabel.textContent = 'Tes Koneksi';
+        }
+      });
+
+      deleteKeyBtn.addEventListener('click', () => {
+        const provId = getActiveProviderId();
+        const meta = PROVIDERS[provId];
+        appState.providers[provId].apiKey = '';
+        apiKeyInput.value = '';
+        persistAppState();
+        updateAllStatusIndicators();
+        showSnackbar(`API Key ${meta.shortName} dihapus`);
+      });
+
+      saveAllSettingsBtn.addEventListener('click', () => {
+        const provId = getActiveProviderId();
+        const meta = PROVIDERS[provId];
+        const keyVal = apiKeyInput.value.trim();
+        const modelVal = modelInput.value.trim() || meta.defaultModel;
+        const baseUrlVal = customBaseUrlInput.value.trim();
+
+        if (provId === 'custom' && keyVal && !baseUrlVal) {
+          showSnackbar('Isi Base URL endpoint kustom terlebih dahulu');
+          customBaseUrlInput.focus();
+          return;
+        }
+
+        appState.providers[provId].apiKey = keyVal;
+        appState.providers[provId].model = modelVal;
+        if (provId === 'custom') {
+          appState.providers.custom.baseUrl = baseUrlVal;
+        }
+
+        appState.systemPrompt = systemPromptInput.value.trim() || DEFAULT_SYSTEM_PROMPT;
+        appState.temperature = parseFloat(temperatureSlider.value) || 0.7;
+
+        persistAppState();
+        updateAllStatusIndicators();
+        showSnackbar('Semua pengaturan SanzzAI tersimpan');
+        switchView('view-chat');
+      });
+
+      // Ekspor Riwayat Chat (.txt / .json)
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      exportTxtBtn.addEventListener('click', () => {
+        if (!conversationHistory.length) {
+          showSnackbar('Belum ada riwayat chat untuk diekspor');
+          return;
+        }
+        const lines = conversationHistory.map((m) => {
+          const sender = m.role === 'user' ? 'Pengguna' : 'SanzzAI';
+          return `[${sender}]\n${m.content}\n`;
+        });
+        downloadFile(`SanzzAI-Chat-${Date.now()}.txt`, lines.join('\n--------------------\n\n'), 'text/plain;charset=utf-8');
+        showSnackbar('Riwayat chat (.TXT) diunduh');
+      });
+
+      exportJsonBtn.addEventListener('click', () => {
+        if (!conversationHistory.length) {
+          showSnackbar('Belum ada riwayat chat untuk diekspor');
+          return;
+        }
+        const payload = {
+          app: 'SanzzAI',
+          exportedAt: new Date().toISOString(),
+          provider: getActiveProviderId(),
+          messages: conversationHistory
+        };
+        downloadFile(`SanzzAI-Chat-${Date.now()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+        showSnackbar('Riwayat chat (.JSON) diunduh');
+      });
+
+      // Reset Semua Data (Konfirmasi 2x ketuk tanpa alert/confirm bawaan browser)
+      resetAllDataBtn.addEventListener('click', () => {
+        if (!resetConfirmArmed) {
+          resetConfirmArmed = true;
+          resetAllBtnLabel.textContent = 'Ketuk sekali lagi untuk konfirmasi reset';
+          showSnackbar('Ketuk tombol reset sekali lagi untuk menghapus semua data');
+          setTimeout(() => {
+            resetConfirmArmed = false;
+            resetAllBtnLabel.textContent = 'Hapus Semua Data & Reset Pabrik';
+          }, 4000);
+          return;
+        }
+
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(HISTORY_STORAGE_KEY);
+        appState = getDefaultState();
+        conversationHistory = [];
+        editingMessageIndex = null;
+        resetConfirmArmed = false;
+        resetAllBtnLabel.textContent = 'Hapus Semua Data & Reset Pabrik';
+
+        renderSettingsForm();
+        renderAllMessages();
+        showSnackbar('Semua data SanzzAI berhasil direset');
+      });
+
+      // =========================================================
+      // 4. RENDER CHAT, FITUR EDIT TEKS & SALIN TEKS PER BUBBLE
+      // =========================================================
+      function scrollChatToBottom() {
+        chatScrollArea.scrollTo({
+          top: chatScrollArea.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
+
+      function copyTextToClipboard(text, buttonEl = null) {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.style.position = 'fixed';
+        tempArea.style.opacity = '0';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(tempArea);
+
+        if (ok) {
+          showSnackbar('Teks disalin');
+          if (buttonEl) {
+            const originalHtml = buttonEl.innerHTML;
+            buttonEl.innerHTML = `
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Tersalin</span>
+            `;
+            setTimeout(() => {
+              buttonEl.innerHTML = originalHtml;
+            }, 1600);
+          }
+        } else {
+          showSnackbar('Gagal menyalin teks');
+        }
+      }
+
+      function enhanceCodeBlocksWithCopy(container) {
+        const pres = container.querySelectorAll('pre');
+        pres.forEach((pre) => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'relative group my-2';
+          pre.parentNode.insertBefore(wrapper, pre);
+          pre.classList.remove('my-2');
+          pre.style.margin = '0';
+          pre.style.paddingTop = '2rem';
+          wrapper.appendChild(pre);
+
+          const codeCopyBtn = document.createElement('button');
+          codeCopyBtn.type = 'button';
+          codeCopyBtn.className = 'm3-touch absolute top-1.5 right-1.5 px-2.5 py-1 rounded-lg bg-slate-700/85 hover:bg-slate-600 text-slate-200 text-[10px] font-medium flex items-center gap-1';
+          codeCopyBtn.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+            </svg>
+            <span>Salin Kode</span>
+          `;
+          codeCopyBtn.addEventListener('click', () => {
+            const codeText = pre.querySelector('code')?.innerText || pre.innerText;
+            copyTextToClipboard(codeText, codeCopyBtn);
+          });
+          wrapper.appendChild(codeCopyBtn);
+        });
+      }
+
+      function renderAllMessages() {
+        messagesList.innerHTML = '';
+
+        if (conversationHistory.length === 0) {
+          welcomeCard.classList.remove('hidden');
+          messagesList.appendChild(welcomeCard);
+          return;
+        }
+
+        welcomeCard.classList.add('hidden');
+        const fontClass = getFontSizeClass();
+
+        conversationHistory.forEach((msg, index) => {
+          const isEditingThis = editingMessageIndex === index;
+          const row = document.createElement('div');
+          row.className = msg.role === 'user' ? 'flex flex-col items-end' : 'flex flex-col items-start';
+
+          if (msg.role === 'user') {
+            // ===============================================
+            // USER BUBBLE (Dengan fitur Edit & Kirim Ulang + Salin)
+            // ===============================================
+            if (isEditingThis) {
+              const editBox = document.createElement('div');
+              editBox.className = 'w-full max-w-[92%] rounded-[22px] p-3.5 bg-white dark:bg-[#1B202C] border-2 border-m3-primary dark:border-m3-primaryDark shadow-md space-y-2.5';
+
+              const editHeader = document.createElement('div');
+              editHeader.className = 'text-[11px] font-semibold text-m3-primary dark:text-m3-primaryDark';
+              editHeader.textContent = 'Edit Pesan (Balasan setelahnya akan diperbarui)';
+
+              const editTextarea = document.createElement('textarea');
+              editTextarea.rows = 3;
+              editTextarea.value = msg.content;
+              editTextarea.className = `w-full p-2.5 rounded-xl bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark text-slate-900 dark:text-white ${fontClass} focus:outline-none select-text`;
+
+              const btnRow = document.createElement('div');
+              btnRow.className = 'flex items-center justify-end gap-2';
+
+              const cancelBtn = document.createElement('button');
+              cancelBtn.type = 'button';
+              cancelBtn.textContent = 'Batal';
+              cancelBtn.className = 'm3-touch min-h-[36px] px-3.5 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+              cancelBtn.addEventListener('click', () => {
+                editingMessageIndex = null;
+                renderAllMessages();
+              });
+
+              const resendBtn = document.createElement('button');
+              resendBtn.type = 'button';
+              resendBtn.textContent = 'Simpan & Kirim Ulang';
+              resendBtn.className = 'm3-touch min-h-[36px] px-4 rounded-full text-xs font-semibold bg-m3-primary dark:bg-m3-primaryDark text-white dark:text-m3-onPrimaryDark shadow-xs';
+              resendBtn.addEventListener('click', () => {
+                const updatedText = editTextarea.value.trim();
+                if (!updatedText) {
+                  showSnackbar('Teks pesan tidak boleh kosong');
+                  return;
+                }
+                editingMessageIndex = null;
+                // Potong riwayat dari indeks ini dan kirim ulang prompt yang telah diedit
+                conversationHistory = conversationHistory.slice(0, index);
+                persistChatHistory();
+                renderAllMessages();
+                handleSendPrompt(updatedText);
+              });
+
+              btnRow.appendChild(cancelBtn);
+              btnRow.appendChild(resendBtn);
+              editBox.appendChild(editHeader);
+              editBox.appendChild(editTextarea);
+              editBox.appendChild(btnRow);
+              row.appendChild(editBox);
+
+              setTimeout(() => editTextarea.focus(), 30);
+            } else {
+              const bubble = document.createElement('div');
+              bubble.className = `max-w-[85%] rounded-[22px] rounded-br-[6px] px-4 py-3 bg-m3-primary dark:bg-m3-primaryDark text-white dark:text-m3-onPrimaryDark ${fontClass} shadow-xs whitespace-pre-wrap break-words select-text`;
+              bubble.textContent = msg.content;
+
+              // Bar Tombol Aksi User: Edit & Salin
+              const actionBar = document.createElement('div');
+              actionBar.className = 'mt-1 flex items-center gap-1 pr-1';
+
+              const editBtn = document.createElement('button');
+              editBtn.type = 'button';
+              editBtn.className = 'm3-touch min-h-[30px] px-2.5 py-1 rounded-full text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 flex items-center gap-1';
+              editBtn.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                </svg>
+                <span>Edit</span>
+              `;
+              editBtn.addEventListener('click', () => {
+                if (isSending) return;
+                editingMessageIndex = index;
+                renderAllMessages();
+              });
+
+              const copyBtn = document.createElement('button');
+              copyBtn.type = 'button';
+              copyBtn.className = 'm3-touch min-h-[30px] px-2.5 py-1 rounded-full text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 flex items-center gap-1';
+              copyBtn.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <span>Salin</span>
+              `;
+              copyBtn.addEventListener('click', () => copyTextToClipboard(msg.content, copyBtn));
+
+              actionBar.appendChild(editBtn);
+              actionBar.appendChild(copyBtn);
+              row.appendChild(bubble);
+              row.appendChild(actionBar);
+            }
+          } else if (msg.isError) {
+            // ===============================================
+            // ERROR BUBBLE
+            // ===============================================
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[92%] rounded-[22px] rounded-bl-[6px] px-4 py-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 ${fontClass} prose-m3 break-words select-text`;
+            bubble.innerHTML = `<div class="font-bold mb-1">Gagal Memuat Balasan</div>${typeof marked !== 'undefined' ? marked.parse(msg.content) : msg.content}`;
+            row.appendChild(bubble);
+          } else {
+            // ===============================================
+            // ASSISTANT BUBBLE (Dengan fitur Salin & Edit Teks Balasan)
+            // ===============================================
+            if (isEditingThis) {
+              const editBox = document.createElement('div');
+              editBox.className = 'w-full max-w-[94%] rounded-[22px] p-3.5 bg-white dark:bg-[#1B202C] border-2 border-m3-primary dark:border-m3-primaryDark shadow-md space-y-2.5';
+
+              const editHeader = document.createElement('div');
+              editHeader.className = 'text-[11px] font-semibold text-m3-primary dark:text-m3-primaryDark';
+              editHeader.textContent = 'Edit Teks Balasan SanzzAI';
+
+              const editTextarea = document.createElement('textarea');
+              editTextarea.rows = 5;
+              editTextarea.value = msg.content;
+              editTextarea.className = `w-full p-2.5 rounded-xl bg-m3-surfaceContainer dark:bg-m3-surfaceContainerDark text-slate-900 dark:text-white ${fontClass} focus:outline-none select-text`;
+
+              const btnRow = document.createElement('div');
+              btnRow.className = 'flex items-center justify-end gap-2';
+
+              const cancelBtn = document.createElement('button');
+              cancelBtn.type = 'button';
+              cancelBtn.textContent = 'Batal';
+              cancelBtn.className = 'm3-touch min-h-[36px] px-3.5 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+              cancelBtn.addEventListener('click', () => {
+                editingMessageIndex = null;
+                renderAllMessages();
+              });
+
+              const saveBtn = document.createElement('button');
+              saveBtn.type = 'button';
+              saveBtn.textContent = 'Simpan Perubahan';
+              saveBtn.className = 'm3-touch min-h-[36px] px-4 rounded-full text-xs font-semibold bg-m3-primary dark:bg-m3-primaryDark text-white dark:text-m3-onPrimaryDark shadow-xs';
+              saveBtn.addEventListener('click', () => {
+                const updatedText = editTextarea.value.trim();
+                if (!updatedText) {
+                  showSnackbar('Teks balasan tidak boleh kosong');
+                  return;
+                }
+                conversationHistory[index].content = updatedText;
+                editingMessageIndex = null;
+                persistChatHistory();
+                renderAllMessages();
+                showSnackbar('Teks balasan diperbarui');
+              });
+
+              btnRow.appendChild(cancelBtn);
+              btnRow.appendChild(saveBtn);
+              editBox.appendChild(editHeader);
+              editBox.appendChild(editTextarea);
+              editBox.appendChild(btnRow);
+              row.appendChild(editBox);
+
+              setTimeout(() => editTextarea.focus(), 30);
+            } else {
+              const card = document.createElement('div');
+              card.className = `max-w-[92%] rounded-[22px] rounded-bl-[6px] px-4 py-3 bg-white dark:bg-[#161A23] border border-slate-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-100 ${fontClass} shadow-xs break-words overflow-hidden select-text`;
+
+              const contentDiv = document.createElement('div');
+              contentDiv.className = 'prose-m3';
+              contentDiv.innerHTML = typeof marked !== 'undefined' ? marked.parse(msg.content) : msg.content;
+              enhanceCodeBlocksWithCopy(contentDiv);
+
+              const footerBar = document.createElement('div');
+              footerBar.className = 'mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2';
+
+              const badgeTag = document.createElement('span');
+              badgeTag.className = 'text-[10px] font-semibold text-slate-400 dark:text-slate-500';
+              badgeTag.textContent = 'SanzzAI';
+
+              const actionsGroup = document.createElement('div');
+              actionsGroup.className = 'flex items-center gap-1';
+
+              // Tombol Edit Balasan AI
+              const editBtn = document.createElement('button');
+              editBtn.type = 'button';
+              editBtn.className = 'm3-touch min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1';
+              editBtn.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                </svg>
+                <span>Edit</span>
+              `;
+              editBtn.addEventListener('click', () => {
+                if (isSending) return;
+                editingMessageIndex = index;
+                renderAllMessages();
+              });
+
+              // Tombol Salin Balasan AI
+              const copyBtn = document.createElement('button');
+              copyBtn.type = 'button';
+              copyBtn.className = 'm3-touch min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1';
+              copyBtn.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <span>Salin</span>
+              `;
+              copyBtn.addEventListener('click', () => copyTextToClipboard(msg.content, copyBtn));
+
+              actionsGroup.appendChild(editBtn);
+              actionsGroup.appendChild(copyBtn);
+              footerBar.appendChild(badgeTag);
+              footerBar.appendChild(actionsGroup);
+
+              card.appendChild(contentDiv);
+              card.appendChild(footerBar);
+              row.appendChild(card);
+            }
+          }
+
+          messagesList.appendChild(row);
+        });
+
+        scrollChatToBottom();
+      }
+
+      function showTypingBubble() {
+        const row = document.createElement('div');
+        row.id = 'm3TypingIndicator';
+        row.className = 'flex justify-start';
+        row.innerHTML = `
+          <div class="rounded-[22px] rounded-bl-[6px] px-4 py-3.5 bg-white dark:bg-[#161A23] border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-m3-primary dark:bg-m3-primaryDark m3-dot"></span>
+            <span class="w-2 h-2 rounded-full bg-m3-primary dark:bg-m3-primaryDark m3-dot"></span>
+            <span class="w-2 h-2 rounded-full bg-m3-primary dark:bg-m3-primaryDark m3-dot"></span>
+          </div>
+        `;
+        messagesList.appendChild(row);
+        scrollChatToBottom();
+      }
+
+      function hideTypingBubble() {
+        const el = document.getElementById('m3TypingIndicator');
+        if (el) el.remove();
+      }
+
+      // =========================================================
+      // 5. PEMANGGILAN API MULTI-PROVIDER (DENGAN SYSTEM PROMPT & TEMP)
+      // =========================================================
+      function formatApiError(provId, statusCode, serverMsg, networkError) {
+        const provName = PROVIDERS[provId].fullName;
+
+        if (networkError) {
+          const isCors =
+            networkError.name === 'TypeError' ||
+            /failed to fetch|networkerror|cors|load failed/i.test(networkError.message || '');
+
+          if (isCors) {
+            return [
+              `Browser HP memblokir koneksi ke **${provName}** (kemungkinan kebijakan **CORS** atau koneksi internet terputus).`,
+              `- Pastikan internet aktif dan URL endpoint benar.`,
+              `- Jika memakai **Custom API / server lokal**, aktifkan header \`Access-Control-Allow-Origin: *\` di server tujuan.`
+            ].join('\n\n');
+          }
+          return `Gagal terhubung ke **${provName}**: ${networkError.message || 'Kesalahan jaringan.'}`;
+        }
+
+        if (statusCode === 401 || statusCode === 403) {
+          return `**API Key tidak valid atau ditolak (${statusCode})** oleh **${provName}**. Silakan periksa kembali key kamu di menu **Pengaturan**.\n\n*Detail:* ${serverMsg}`;
+        }
+
+        if (statusCode === 429) {
+          return `**Kuota atau batas permintaan tercapai (429)** pada **${provName}**. Coba tunggu sebentar atau gunakan model lain.\n\n*Detail:* ${serverMsg}`;
+        }
+
+        return `Terjadi kesalahan pada **${provName}** (HTTP ${statusCode}).\n\n*Detail:* ${serverMsg}`;
+      }
+
+      async function requestCompletion(provId, provData, history) {
+        const apiKey = provData.apiKey.trim();
+        const model = (provData.model || PROVIDERS[provId].defaultModel).trim();
+        const sysPrompt = (appState.systemPrompt || DEFAULT_SYSTEM_PROMPT).trim();
+        const temp = typeof appState.temperature === 'number' ? appState.temperature : 0.7;
+
+        const cleanHistory = history.filter((item) => !item.isError);
+
+        if (provId === 'gemini') {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const contents = cleanHistory.map((item) => ({
+            role: item.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: item.content }]
+          }));
+
+          const bodyPayload = {
+            contents,
+            generationConfig: { temperature: temp }
+          };
+
+          if (sysPrompt) {
+            bodyPayload.systemInstruction = { parts: [{ text: sysPrompt }] };
+          }
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyPayload)
+          });
+
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw { statusCode: res.status, serverMsg: json?.error?.message || `HTTP ${res.status}` };
+          }
+
+          const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!reply) {
+            throw { statusCode: 200, serverMsg: 'Gemini tidak mengembalikan teks jawaban.' };
+          }
+          return reply;
+        }
+
+        // OpenAI, OpenRouter, atau Custom OpenAI-Compatible
+        let baseUrl = 'https://api.openai.com/v1';
+        const extraHeaders = {};
+
+        if (provId === 'openrouter') {
+          baseUrl = 'https://openrouter.ai/api/v1';
+          extraHeaders['HTTP-Referer'] = window.location.origin || 'https://localhost';
+          extraHeaders['X-Title'] = 'SanzzAI Android Web';
+        } else if (provId === 'custom') {
+          baseUrl = (provData.baseUrl || '').trim().replace(/\/+$/, '');
+        }
+
+        const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+        const messages = [];
+
+        if (sysPrompt) {
+          messages.push({ role: 'system', content: sysPrompt });
+        }
+
+        cleanHistory.forEach((item) => {
+          messages.push({
+            role: item.role === 'model' ? 'assistant' : item.role,
+            content: item.content
+          });
+        });
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+            ...extraHeaders
+          },
+          body: JSON.stringify({
+            model,
+            messages,
+            temperature: temp
+          })
+        });
+
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw { statusCode: res.status, serverMsg: json?.error?.message || json?.message || `HTTP ${res.status}` };
+        }
+
+        const reply = json?.choices?.[0]?.message?.content;
+        if (!reply) {
+          throw { statusCode: 200, serverMsg: 'Server tidak mengembalikan teks jawaban.' };
+        }
+        return reply;
+      }
+
+      async function handleSendPrompt(text) {
+        const provId = getActiveProviderId();
+        const provData = getActiveProviderData();
+
+        if (!provData.apiKey || !provData.apiKey.trim()) {
+          showSnackbar(`Isi API Key ${PROVIDERS[provId].shortName} terlebih dahulu`);
+          switchView('view-settings');
+          apiKeyInput.focus();
+          return;
+        }
+
+        conversationHistory.push({ role: 'user', content: text });
+        persistChatHistory();
+        renderAllMessages();
+
+        isSending = true;
+        sendBtn.disabled = true;
+        showTypingBubble();
+
+        try {
+          const reply = await requestCompletion(provId, provData, conversationHistory);
+          hideTypingBubble();
+          conversationHistory.push({ role: 'assistant', content: reply });
+          persistChatHistory();
+          renderAllMessages();
+        } catch (err) {
+          hideTypingBubble();
+          const msg = err && typeof err.statusCode === 'number'
+            ? formatApiError(provId, err.statusCode, err.serverMsg, null)
+            : formatApiError(provId, 0, '', err);
+          conversationHistory.push({ role: 'assistant', content: msg, isError: true });
+          renderAllMessages();
+        } finally {
+          isSending = false;
+          sendBtn.disabled = false;
+        }
+      }
+
+      // =========================================================
+      // 6. EVENT INPUT TEXTAREA, CHIP CEPAT & HAPUS RIWAYAT
+      // =========================================================
+      promptInput.addEventListener('input', () => {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = Math.min(promptInput.scrollHeight, 124) + 'px';
+      });
+
+      promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          chatForm.dispatchEvent(new Event('submit'));
+        }
+      });
+
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (isSending) return;
+        const text = promptInput.value.trim();
+        if (!text) return;
+
+        promptInput.value = '';
+        promptInput.style.height = 'auto';
+        handleSendPrompt(text);
+      });
+
+      document.querySelectorAll('.quick-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const cleaned = chip.textContent.replace(/^[^\w\s]+\s*/, '').trim();
+          promptInput.value = cleaned;
+          chatForm.dispatchEvent(new Event('submit'));
+        });
+      });
+
+      function clearConversation() {
+        conversationHistory = [];
+        editingMessageIndex = null;
+        persistChatHistory();
+        renderAllMessages();
+        showSnackbar('Percakapan baru dimulai');
+      }
+
+      newChatTopBtn.addEventListener('click', clearConversation);
+      drawerClearChatBtn.addEventListener('click', () => {
+        clearConversation();
+        closeDrawer();
+      });
+
+      // Inisialisasi Awal
+      initTheme();
+      renderSettingsForm();
+      renderAllMessages();
+      switchView('view-chat');
+    });
+  </script>
+</body>
+</html>
