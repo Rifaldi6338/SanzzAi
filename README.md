@@ -7,7 +7,7 @@
     <a href="https://sanzzai.pages.dev/">
       <img src="https://img.shields.io/badge/Web_App-sanzzai.pages.dev-1A56DB?style=for-the-badge&logo=cloudflarepages&logoColor=white" alt="Web App" />
     </a>
-    <a href="https://github.com/username-kamu/sanzzai/releases/latest">
+    <a href="https://github.com/Rifaldi6338/sanzzai/releases/latest">
       <img src="https://img.shields.io/github/v/release/username-kamu/sanzzai?label=Download%20APK&logo=android&color=2EA44F&style=for-the-badge" alt="Latest APK" />
     </a>
     <img src="https://img.shields.io/badge/UI-Tailwind_CSS_%7C_Material_3-38B2AC?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Material 3 UI" />
@@ -29,7 +29,7 @@ Kamu bisa menggunakan SanzzAI melalui dua cara berikut:
 1. **Versi Web / PWA (Tanpa Instalasi)**
    Buka langsung melalui browser di **[sanzzai.pages.dev](https://sanzzai.pages.dev/)**. Kamu juga dapat memilih menu **Add to Home Screen** (Tambahkan ke Layar Utama) di browser HP agar berjalan layaknya aplikasi bawaan.
 2. **Versi Android (APK)**
-   Unduh file instalasi terbaru melalui halaman **[Releases (Latest)](https://github.com/username-kamu/sanzzai/releases/latest)**, lalu instal file `.apk` di perangkat Android kamu.
+   Unduh file instalasi terbaru melalui halaman **[Releases (Latest)](https://github.com/Rifaldi6338/sanzzai/releases/latest)**, lalu instal file `.apk` di perangkat Android kamu.
 
 ---
 
