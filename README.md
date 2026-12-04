@@ -8,11 +8,12 @@
       <img src="https://img.shields.io/badge/Web_App-sanzzai.pages.dev-1A56DB?style=for-the-badge&logo=cloudflarepages&logoColor=white" alt="Web App" />
     </a>
     <a href="https://github.com/Rifaldi6338/sanzzai/releases/latest">
-      <img src="https://img.shields.io/github/v/release/username-kamu/sanzzai?label=Download%20APK&logo=android&color=2EA44F&style=for-the-badge" alt="Latest APK" />
+      <img src="https://img.shields.io/github/v/release/Rifaldi6338/sanzzai?label=Download%20APK&logo=android&color=2EA44F&style=for-the-badge" alt="Latest APK" />
     </a>
     <img src="https://img.shields.io/badge/UI-Tailwind_CSS_%7C_Material_3-38B2AC?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Material 3 UI" />
   </p>
 </div>
+
 
 ---
 
