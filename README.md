@@ -5,96 +5,62 @@
 
   <p>
     <a href="https://sanzzai.pages.dev/">
-      <img src="https://img.shields.io/badge/Demo-sanzzai.pages.dev-1A56DB?style=for-the-badge&logo=cloudflarepages&logoColor=white" alt="Live Demo" />
+      <img src="https://img.shields.io/badge/Web_App-sanzzai.pages.dev-1A56DB?style=for-the-badge&logo=cloudflarepages&logoColor=white" alt="Web App" />
     </a>
-    <img src="https://img.shields.io/badge/Platform-Web%20%7C%20PWA%20%7C%20Android-2EA44F?style=for-the-badge" alt="Platform" />
-    <img src="https://img.shields.io/badge/UI-Tailwind%20CSS%20%7C%20Material%203-38B2AC?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+    <a href="https://github.com/username-kamu/sanzzai/releases/latest">
+      <img src="https://img.shields.io/github/v/release/username-kamu/sanzzai?label=Download%20APK&logo=android&color=2EA44F&style=for-the-badge" alt="Latest APK" />
+    </a>
+    <img src="https://img.shields.io/badge/UI-Tailwind_CSS_%7C_Material_3-38B2AC?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Material 3 UI" />
   </p>
 </div>
 
 ---
 
-## 📖 Tentang Proyek
+## 📖 Tentang Aplikasi
 
-**SanzzAI** adalah aplikasi web progresif (PWA) serbaguna yang dirancang ringan, cepat, dan gratis untuk digunakan sehari-hari. Mengusung tampilan modern bergaya **Material Design 3**, SanzzAI menggabungkan asisten Chat AI dengan berbagai alat utilitas penting—mulai dari pembuat dan pemindai QR Code hingga generator kata sandi—yang berjalan mulus baik di browser maupun sebagai aplikasi Android.
+**SanzzAI** adalah aplikasi asisten cerdas dan utilitas harian berbasis web (PWA) dan Android yang dirancang ringan, cepat, serta gratis untuk dicoba. Mengusung antarmuka modern bergaya **Material Design 3**, SanzzAI menyatukan Chat AI dan berbagai alat praktis dalam satu tempat.
 
-🌐 **Coba Langsung:** [https://sanzzai.pages.dev/](https://sanzzai.pages.dev/)
+---
+
+## 🚀 Cara Mencoba & Mengunduh
+
+Kamu bisa menggunakan SanzzAI melalui dua cara berikut:
+
+1. **Versi Web / PWA (Tanpa Instalasi)**
+   Buka langsung melalui browser di **[sanzzai.pages.dev](https://sanzzai.pages.dev/)**. Kamu juga dapat memilih menu **Add to Home Screen** (Tambahkan ke Layar Utama) di browser HP agar berjalan layaknya aplikasi bawaan.
+2. **Versi Android (APK)**
+   Unduh file instalasi terbaru melalui halaman **[Releases (Latest)](https://github.com/username-kamu/sanzzai/releases/latest)**, lalu instal file `.apk` di perangkat Android kamu.
 
 ---
 
 ## ✨ Fitur Utama
 
 - 🤖 **Chat AI Interaktif**
-  Mendukung format balasan **Markdown** secara penuh (blok kode, tabel, daftar, teks tebal/miring) dengan sanitasi HTML otomatis untuk menjaga keamanan dari celah XSS.
+  Mendukung format balasan **Markdown** lengkap (blok kode, tabel, daftar, teks tebal/miring) dengan perlindungan keamanan konten otomatis.
 - 📷 **QR Code Generator & Scanner**
-  Buat kode QR secara instan maupun pindai QR Code langsung secara *client-side* tanpa perlu mengunggah data ke server eksternal.
+  Buat maupun pindai kode QR secara instan langsung di perangkat tanpa mengunggah data kamera ke server luar.
 - 🔐 **Generator Password Aman**
-  Buat kombinasi kata sandi yang kuat dan acak untuk melindungi berbagai akun digital Anda.
-- 🛠️ **Tools Utilitas Lainnya**
-  Kumpulan alat bantu praktis dalam satu antarmuka yang ringkas dan responsif di berbagai ukuran layar.
-- 📱 **PWA & Jembatan Native Android (`SanzzNative`)**
-  Dapat diinstal langsung ke layar utama (*Add to Home Screen*) atau dibungkus menjadi APK Android dengan dukungan fitur *native* perangkat:
-  - *Haptic feedback* / getaran (`navigator.vibrate`)
-  - *Native Share Sheet* untuk membagikan teks maupun file (`navigator.share`)
-  - Unduh file langsung dari `blob:` atau `data:` URL ke penyimpanan perangkat Android.
+  Hasilkan kombinasi kata sandi acak yang kuat untuk mengamankan akun digital kamu.
+- 🛠️ **Tools Utilitas Praktis**
+  Berbagai alat bantu harian dalam tampilan yang ringkas dan responsif di berbagai ukuran layar.
+- 📱 **Integrasi Native Android (`SanzzNative`)**
+  Versi APK dilengkapi dukungan fitur perangkat seperti *haptic feedback* (getaran sentuh), *Native Share Sheet*, serta pengunduhan file langsung ke penyimpanan HP.
 
 ---
 
-## 🧰 Teknologi & Library
+## 🧰 Teknologi Utama
 
-| Kategori | Teknologi / Library | Kegunaan |
-| :--- | :--- | :--- |
-| **Frontend & Styling** | HTML5, Vanilla JS, Tailwind CSS `v3.4.17` | Struktur aplikasi & tata letak responsif |
-| **Tipografi & Desain** | Google Fonts (`Inter` & `Roboto`) | Estetika antarmuka ala Android Material Design 3 |
-| **Markdown & Keamanan** | `Marked.js v12.0.2` & `DOMPurify v3.2.6` | *Rendering* teks balasan AI & sanitasi XSS |
-| **Pemindai QR** | `jsQR` | Dekode dan pembacaan QR Code secara *real-time* |
-| **Mobile & Offline** | Web App Manifest & `SanzzNative` Bridge | Dukungan PWA dan integrasi WebView Android |
-| **Hosting** | Cloudflare Pages | Deployment cepat dengan CDN global |
+| Kategori | Teknologi |
+| :--- | :--- |
+| **Antarmuka & Desain** | HTML5, JavaScript, Tailwind CSS, Material Design 3 |
+| **Pemrosesan AI & Keamanan** | Marked.js, DOMPurify |
+| **Pemindai QR** | jsQR (Client-side decoding) |
+| **Platform & Hosting** | Progressive Web App (PWA), Android WebView Bridge, Cloudflare Pages |
 
 ---
 
-## 🚀 Cara Menjalankan di Lokal
+## 🔒 Hak Cipta & Ketentuan Penggunaan
 
-Karena proyek ini dibangun tanpa *build step* yang rumit, Anda bisa langsung menjalankannya menggunakan server statis apa pun:
+**Copyright © 2026 SanzzAI. All Rights Reserved.**
 
-1. **Clone repositori ini**
-   ```bash
-   git clone [https://github.com/username-kamu/sanzzai.git](https://github.com/username-kamu/sanzzai.git)
-   cd sanzzai
-   ```
-
-2. **Jalankan menggunakan local server**
-   Anda bisa menggunakan ekstensi **Live Server** di VS Code, atau menjalankan perintah berikut di terminal:
-   ```bash
-   # Menggunakan Node.js (serve)
-   npx serve .
-
-   # Atau menggunakan Python
-   python -m http.server 8080
-   ```
-
-3. **Buka di browser**
-   Akses `http://localhost:8080` (atau port yang muncul di terminal).
-
----
-
-## 📁 Struktur Aset Utama
-
-```text
-├── index.html              # Halaman utama, UI, dan Android Native Bridge
-├── manifest.webmanifest    # Konfigurasi Progressive Web App (PWA)
-├── icon.svg                # Ikon utama aplikasi (vektor)
-├── favicon-32.png          # Favicon browser
-├── apple-touch-icon.png    # Ikon perangkat iOS
-└── og-image.png            # Banner preview untuk media sosial (Open Graph)
-```
-
----
-
-## 🤝 Kontribusi
-
-Kontribusi, laporan *bug*, dan saran fitur baru sangat terbuka! Silakan buat *Issue* atau ajukan *Pull Request* di repositori ini.
-
-## 📄 Lisensi
-
-Proyek ini dirilis di bawah lisensi [MIT](LICENSE) — bebas digunakan dan dikembangkan lebih lanjut.
+Proyek ini bersifat **tertutup (closed-source)** dan disediakan secara gratis hanya untuk digunakan/dicoba oleh pengguna akhir. Dilarang menyalin, memodifikasi, membongkar (*reverse engineer*), atau mendistribusikan ulang kode sumber maupun aset aplikasi ini tanpa izin tertulis dari pengembang.
