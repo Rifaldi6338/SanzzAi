@@ -15343,24 +15343,48 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
           ov.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:10px 14px">'
             + '<b style="flex:1;font-size:15px">Hapus Background</b>'
             + '<button type="button" id="bgOverlayClose" class="util-mini-btn">Tutup</button></div>'
+            + '<div id="bgFallback" style="flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center">'
+            + '<b style="font-size:17px">Editornya belum bisa dimuat di dalam aplikasi</b>'
+            + '<p style="margin:0;max-width:340px;font-size:13.5px;line-height:1.55;opacity:.75">Tidak apa-apa, fotonya tetap bisa diedit di halaman Hapus Background. Hasilnya nanti bisa dikirim balik ke chat dari sana.</p>'
+            + '<button type="button" id="bgOpenPage" class="util-primary" style="min-height:52px;padding:14px 22px;border-radius:16px;font-weight:800">Buka Halaman Hapus Background</button></div>'
             + '<iframe id="bgFrame" title="Hapus Background" style="flex:1;width:100%;border:0" allow="camera; clipboard-write"></iframe>';
           document.body.appendChild(ov);
           ov.querySelector('#bgOverlayClose').addEventListener('click', closeBgRemove);
+          ov.querySelector('#bgOpenPage').addEventListener('click', () => {
+            const dark2 = document.documentElement.classList.contains('dark') ? '1' : '0';
+            let accent2 = '';
+            try { accent2 = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(); } catch (e) {}
+            location.href = 'hapus-background/?from=chat&dark=' + dark2 + (accent2 ? '&accent=' + encodeURIComponent(accent2) : '');
+          });
         }
         const dark = document.documentElement.classList.contains('dark') ? '1' : '0';
         let accent = '';
         try { accent = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(); } catch (e) {}
         const frame = ov.querySelector('#bgFrame');
+        const fb = ov.querySelector('#bgFallback');
+        if (fb) fb.style.display = 'none';
+        frame.style.display = '';
+        window.__bgReady = false;
+        clearTimeout(window.__bgReadyTimer);
+        window.__bgReadyTimer = setTimeout(() => {
+          if (window.__bgReady) return;
+          // Iframe ditolak header framing (ERR_BLOCKED_BY_RESPONSE) atau jaringan lambat:
+          // jangan tampilkan layar error Android, beri jalan buka halaman penuh.
+          frame.style.display = 'none';
+          if (fb) fb.style.display = 'flex';
+        }, 4500);
         frame.src = 'hapus-background/?embed=1&dark=' + dark + (accent ? '&accent=' + encodeURIComponent(accent) : '');
         ov.style.display = 'flex';
       }
       function closeBgRemove() {
+        clearTimeout(window.__bgReadyTimer);
         const ov = document.getElementById('bgOverlay');
         if (ov) { ov.style.display = 'none'; const f = ov.querySelector('#bgFrame'); if (f) f.removeAttribute('src'); }
       }
       window.addEventListener('message', async (e) => {
         if (e.origin !== location.origin) return;
         const d = e.data || {};
+        if (d.type === 'sanzzai-bg-ready') { window.__bgReady = true; clearTimeout(window.__bgReadyTimer); return; }
         if (d.type === 'sanzzai-bg-close') { closeBgRemove(); return; }
         if (d.type !== 'sanzzai-bg-result') return;
         try {
@@ -15379,6 +15403,34 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
           showSnackbar('Hasil Hapus Background masuk lampiran chat');
         } catch (err) { showSnackbar('Gagal menerima hasil — unduh dari editor yaa'); }
       });
+
+      // Hasil Hapus Background dari halaman penuh (jalur fallback) disimpan di
+      // IndexedDB oleh editor, lalu diambil di sini jadi lampiran chat.
+      window.addEventListener('load', () => setTimeout(async () => {
+        try {
+          if (!new URLSearchParams(location.search).has('bgresult')) return;
+          history.replaceState(null, '', location.pathname);
+          const blob = await new Promise((resolve) => {
+            const req = indexedDB.open('sanzzai-bg-handoff', 1);
+            req.onupgradeneeded = () => req.result.createObjectStore('kv');
+            req.onerror = () => resolve(null);
+            req.onsuccess = () => {
+              const db = req.result;
+              const tx = db.transaction('kv', 'readwrite');
+              const get = tx.objectStore('kv').get('result');
+              get.onsuccess = () => { tx.objectStore('kv').delete('result'); resolve(get.result || null); };
+              get.onerror = () => resolve(null);
+            };
+          });
+          if (!(blob instanceof Blob) || !blob.size) return;
+          if (blob.size > 15 * 1024 * 1024) { showSnackbar('Hasil terlalu besar untuk lampiran chat — unduh dari editor yaa'); return; }
+          const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+          pendingAtt.push({ kind: 'image', name: 'hapus-background.png', mime: 'image/png', data: dataUrl, size: blob.size });
+          renderPending();
+          switchView('view-chat');
+          showSnackbar('Hasil Hapus Background masuk lampiran chat');
+        } catch (e) {}
+      }, 350));
 
       async function handleSendPrompt(text, attachments = []) {
         const provId = getActiveProviderId();
