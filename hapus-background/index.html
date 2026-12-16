@@ -82,6 +82,7 @@ body{margin:0;font-family:Inter,Roboto,system-ui,-apple-system,'Segoe UI',sans-s
           <button type="button" class="util-mini-btn" id="bgDeleteCacheBtn">Hapus cache mesin</button>
         </div>
         <label class="util-file-btn">Pilih foto<input id="bgInput" type="file" accept="image/*" hidden></label>
+        <button type="button" class="util-mini-btn" id="bgCameraBtn" hidden>Ambil foto (kamera pintar)</button>
         <div class="util-row">
           <button type="button" class="util-primary" id="bgRunBtn" disabled>Hapus background</button>
           <button type="button" class="util-secondary" id="bgCancelRunBtn" hidden>Batal</button>
@@ -176,7 +177,39 @@ function showSnackbar(msg){const el=document.getElementById('snackbar');el.textC
 // Konverter & Hitung Umur — semua lokal, tanpa server/CDN.
 // =========================================================
 const utilFmtBytes = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(2).replace('.', ',') + ' MB';
+// Di APK: simpan lewat bridge native bertahap (anchor blob mati di WebView).
+function nativeSaveBlob(blob, name) {
+  const N = window.SanzzNative;
+  if (!N || !N.saveBegin) return null;
+  const id = N.saveBegin(name || '', blob.type || '');
+  if (!id) return Promise.reject(new Error('saveBegin gagal'));
+  const CH = 262144; let off = 0;
+  return new Promise((resolve, reject) => {
+    (function step() {
+      if (off >= blob.size) { N.saveEnd(id); resolve(); return; }
+      const part = blob.slice(off, off + CH); off += CH;
+      const fr = new FileReader();
+      fr.onload = () => {
+        const str = String(fr.result);
+        if (!N.saveChunk(id, str.substring(str.indexOf(',') + 1))) {
+          try { N.saveAbort(id); } catch (e) {}
+          reject(new Error('saveChunk gagal')); return;
+        }
+        step();
+      };
+      fr.onerror = () => { try { N.saveAbort(id); } catch (e) {} reject(fr.error); };
+      fr.readAsDataURL(part);
+    })();
+  });
+}
 function utilDownload(blob, name) {
+  const native = nativeSaveBlob(blob, name);
+  if (native) {
+    native.then(() => {
+      if (window.SanzzNative.notifyDone) SanzzNative.notifyDone('Unduhan selesai', name);
+    }).catch(() => showSnackbar('Gagal menyimpan ' + name));
+    return;
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -184,6 +217,12 @@ function utilDownload(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
 async function utilShareOrDownload(blob, name) {
+  if (window.SanzzNative && SanzzNative.share) {
+    const fr = new FileReader();
+    fr.onload = () => SanzzNative.share(String(fr.result), name);
+    fr.readAsDataURL(blob);
+    return;
+  }
   try {
     const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
@@ -340,6 +379,7 @@ async function bgDownloadEngine() {
     await bgFetchToCache(BG_MODEL_URL, bgDownloadCtrl.signal, onChunk('Mengunduh model ISNet…'));
     if (status) status.textContent = 'Mesin AI tersimpan. Pemakaian berikutnya offline, tidak unduh ulang.';
     showSnackbar('Mesin Hapus Background siap');
+    if (window.SanzzNative && SanzzNative.notifyDone) SanzzNative.notifyDone('Mesin Hapus Background siap', 'Model selesai diunduh, bisa dipakai offline.');
   } catch (err) {
     if (err && (err.aborted || err.name === 'AbortError')) {
       if (status) status.textContent = 'Unduhan dibatalkan. Bagian yang sudah terunduh tersimpan, ketuk unduh untuk melanjutkan.';
@@ -612,8 +652,30 @@ function initBgRemove() {
     showSnackbar('Cache mesin dihapus');
     bgRefreshEngineBox();
   });
+  if (window.SanzzNative && SanzzNative.openSmartCamera) {
+    const camBtn = $('bgCameraBtn');
+    camBtn.hidden = false;
+    camBtn.addEventListener('click', () => {
+      SanzzNative.openSmartCamera();
+      let tries = 0;
+      const poll = setInterval(() => {
+        tries++;
+        const dataUrl = SanzzNative.sharedImage && SanzzNative.sharedImage();
+        if (dataUrl) {
+          clearInterval(poll);
+          fetch(dataUrl).then((r) => r.blob()).then((blob) => {
+            const f = new File([blob], 'foto-kamera.jpg', { type: 'image/jpeg' });
+            bgState = { file: f, tool: 'tap', bgMode: 'transparent', panX: 0, panY: 0, undo: [], redo: [] };
+            $('bgStage').textContent = 'Foto siap: ' + f.name;
+            bgRefreshEngineBox();
+          });
+        } else if (tries > 120) clearInterval(poll);
+      }, 1000);
+    });
+  }
   $('bgInput').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
+    e.target.value = '';
     if (!f) return;
     bgState = { file: f, tool: 'tap', bgMode: 'transparent', panX: 0, panY: 0, undo: [], redo: [] };
     $('bgStage').textContent = 'Foto siap: ' + f.name;
@@ -631,6 +693,7 @@ function initBgRemove() {
   }));
   $('bgBgPhoto').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
+    e.target.value = '';
     if (!f || !bgState) return;
     const { canvas } = await utilDrawToCanvas(f, 1600);
     bgState.bgPhotoCanvas = canvas;
