@@ -5962,7 +5962,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <span id="drawerThemeLabel" class="font-semibold text-m3-primary dark:text-m3-primaryDark">Terang</span>
       </button>
       <p class="text-center text-[10px] text-slate-400 dark:text-slate-500">
-        SanzzAI v2.5 · Web build 16 Des 2026 20.10 WIB
+        SanzzAI v2.5 · Web build 16 Des 2026 20.55 WIB
       </p>
     </div>
   </aside>
@@ -6842,7 +6842,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <div class="flex items-center gap-3 mt-3">
           <span class="ai-avatar" style="width:38px;height:38px;border-radius:11px" aria-hidden="true"><svg class="ai-avatar-img" viewBox="0 0 64 64"><use href="#sanzzLogo"></use></svg></span>
           <div>
-            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 16 Des 2026 20.10 WIB</p>
+            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 16 Des 2026 20.55 WIB</p>
             <p class="text-xs" style="color:var(--ink2)">Asisten AI pribadi. Data tersimpan lokal di perangkatmu.</p>
           </div>
         </div>
@@ -18896,7 +18896,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 /* Status izin APK + status sinkron deploy (2026-12-16).
    Panel izin hanya tampil di APK; browser tidak melihat tombol rusak. */
 (function(){
-  var BUILD_LABEL = 'Web build 16 Des 2026 20.10 WIB';
+  var BUILD_LABEL = 'Web build 16 Des 2026 20.55 WIB';
   window.__sanzzBuildLabel = BUILD_LABEL;
   var N = window.SanzzNative;
   function apkVersion(){ try { return N && N.appVersion ? N.appVersion() : ''; } catch(e){ return ''; } }
@@ -19593,9 +19593,9 @@ function renderSholat(city){
   document.getElementById('shNext').innerHTML='Berikutnya <b>'+next+'</b> pukul <b>'+fmtH(t[next])+'</b> — '+
     (diffMin>=60?Math.floor(diffMin/60)+' jam '+(diffMin%60)+' menit':diffMin+' menit')+' lagi.';
   var bearing=qiblaBearing(city.lat,city.lon);
-  document.getElementById('shQiblaInfo').innerHTML='Kiblat <b>'+bearing.toFixed(1).replace('.',',')+'°</b> dari utara (searah jarum jam).';
+  var _sqi=document.getElementById('shQiblaInfo');if(_sqi)_sqi.innerHTML='Kiblat <b>'+bearing.toFixed(1).replace('.',',')+'°</b> dari utara (searah jarum jam).';
   var needle=document.getElementById('shNeedle');
-  needle.style.transform='rotate('+((bearing-(shHeading||0)+360)%360)+'deg)';
+  if(needle)needle.style.transform='rotate('+((bearing-(shHeading||0)+360)%360)+'deg)';
   try{localStorage.setItem('sanzzai_sholat_cache_v1',JSON.stringify({at:Date.now(),city:city.name,times:order.map(function(k){return[k,fmtH(t[k])];})}));}catch(e){}
   clearInterval(shTimer);shTimer=setInterval(function(){renderSholat(city);},60000);
 }
@@ -20121,11 +20121,11 @@ var INIT={
   sholat:function(){
     wireLoc('sh',renderSholat);
     var c=savedCity();if(c)renderSholat(c);
-    document.getElementById('shCompassBtn').onclick=startCompass;
+    var _scb=document.getElementById('shCompassBtn');if(_scb)_scb.onclick=startCompass;
   },
   jawa:renderJawa,bulan:renderBulan,
   'cuaca-jam':function(){wireLoc('cj',renderCuacaJam);var c=savedCity();if(c)renderCuacaJam(c);},
-  kompas:function(){document.getElementById('kpBtn').onclick=startCompass;},
+  kompas:function(){var _kb=document.getElementById('kpBtn');if(_kb)_kb.onclick=startCompass;},
   'jam-dunia':renderJam,tabel:initTabel,kata:initKata,ejaan:initEjaan
 };
 window.__szTest={prayerTimes:prayerTimes,qiblaBearing:qiblaBearing,gregToJawa:gregToJawa,jawaToGreg:jawaToGreg,
@@ -20267,6 +20267,470 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else setTimeout(render,300);
 })();
 </script>
+
+<style id="sz-fix-2041">
+/* ===== Perbaikan vonis 20:41: kompas/kiblat, Utilitas v3, cuaca, Mochi 2D, iOS tegas ===== */
+:root{color-scheme:light} html.dark{color-scheme:dark}
+/* --- iOS tegas: token asli iOS, bukan krem pudar; app-perf tidak mengurangi kontras --- */
+html[data-design="ios"]{--c60:#F2F2F7;--c30:#FFFFFF;--c30b:#E5E5EA;--line:#C9C9D1;--ink:#000000;--ink2:#5F5F66;--ai-bg:#FFFFFF;--user-bg:#007AFF;--acc:#007AFF;--acc2:#0A84FF}
+html.dark[data-design="ios"]{--c60:#000000;--c30:#1C1C1E;--c30b:#2C2C2E;--line:#48484A;--ink:#FFFFFF;--ink2:#AEAEB2;--ai-bg:#26262A;--user-bg:#0A84FF;--acc:#0A84FF;--acc2:#409CFF}
+html[data-design="ios"] body{background:var(--c60);color:var(--ink)}
+html[data-design="ios"] .panel,html[data-design="ios"] .group-list,html[data-design="ios"] .util-card,html[data-design="ios"] .util-tool-card{background:var(--c30);border-color:var(--line);color:var(--ink)}
+html[data-design="ios"] .group-row::after{color:#8E8E93;font-weight:700}
+html[data-design="ios"] input[type="checkbox"]:checked+*,html[data-design="ios"] .ap-switch.on,html[data-design="ios"] .switch.on{background:#34C759!important}
+html.dark[data-design="ios"] .ap-switch.on,html.dark[data-design="ios"] .switch.on{background:#30D158!important}
+/* app-perf: blur boleh turun, permukaan jadi SOLID tegas (bukan translusen abu) */
+html.app-perf[data-design] body>header::before,html.app-perf[data-design="ios"] body>header::before{background:var(--c30)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.app-perf[data-design] #navDrawer{background:var(--c30)!important}
+html.app-perf[data-design] .panel,html.app-perf[data-design] .group-list{background:var(--c30)}
+html.app-perf[data-design="ios"] #chatForm{background:var(--c30)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:var(--line)}
+html.app-perf[data-design="ios"] .bubble-user{background:#007AFF!important;color:#fff!important}
+html.app-perf[data-design="ios"].dark .bubble-user,html.dark.app-perf[data-design="ios"] .bubble-user{background:#0A84FF!important}
+html.app-perf[data-design="ios"] .ai-block{background:var(--ai-bg);color:var(--ink)}
+/* --- Cuaca welcome: Ganti kota & Perbarui tidak dempet --- */
+.welcome-tile .wt-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.welcome-tile .wt-actions .wt-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--c60);color:var(--ink);font-size:12.5px;font-weight:800;align-self:auto;margin:0}
+.welcome-tile .wt-actions .wt-btn svg{width:15px;height:15px;flex:none}
+.welcome-tile .wt-actions .wt-btn:active{transform:scale(.96)}
+/* --- Mochi panel 2D --- */
+#catStage{width:132px!important;height:124px!important}
+#catStage .panel-mochi{width:124px;height:124px;display:block}
+#catStage .panel-mochi svg{width:100%;height:100%;overflow:visible}
+.panel-mochi .wm-ear{transform-origin:50% 90%;transform-box:fill-box;animation:pmEar 4.6s ease-in-out infinite}
+@keyframes pmEar{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(-7deg)}96%{transform:rotate(5deg)}}
+.panel-mochi.sleepy .wm-body{animation:wmBob 4.8s ease-in-out infinite}
+body.hemat .panel-mochi .wm-tail,body.hemat .panel-mochi .wm-ear{animation:none}
+/* ================= UTILITAS v3: satu sistem ================= */
+#view-util{background:var(--c60)}
+#view-util .util-wrap{max-width:640px;margin:0 auto;padding:14px 14px 110px;gap:16px}
+#view-util .util-hub-head{padding:8px 2px 2px}
+#view-util .util-hub-head h2{font-size:28px;letter-spacing:-.035em}
+#view-util .util-group-label{font-size:11px;letter-spacing:.12em;margin:14px 2px 2px;color:var(--ink2)}
+#view-util .util-hub-grid{gap:12px}
+#view-util .util-tool-card{min-height:126px;padding:17px;border-radius:24px;background:var(--c30);border:1px solid var(--line);box-shadow:0 6px 20px rgba(15,23,42,.06);gap:10px}
+#view-util .util-tool-card.wide{min-height:84px}
+#view-util .util-tool-ic{width:48px;height:48px;border-radius:16px;background:color-mix(in srgb,var(--acc) 14%,var(--c30));color:var(--acc)}
+#view-util .util-tool-card b{font-size:15.5px;color:var(--ink)}
+#view-util .util-tool-card>span:not(.util-tool-ic):not(.util-tool-go){font-size:12.5px;line-height:1.5}
+#view-util .util-tool-go{width:38px;height:38px;background:var(--c60);border:1px solid var(--line);color:var(--ink)}
+#view-util [data-util-panel]:not([hidden]){display:flex;flex-direction:column;gap:14px;animation:utilScreenIn .32s cubic-bezier(.32,.72,.28,1)}
+#view-util [data-util-panel][hidden]{display:none!important}
+#view-util .util-screen-head,#view-util .sz-util-head{display:flex;align-items:center;gap:12px;padding:2px 0 4px}
+#view-util .sz-util-head h3{flex:1;font-size:22px;font-weight:850;letter-spacing:-.03em;margin:0;color:var(--ink)}
+#view-util .sz-util-head small{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin-top:2px}
+#view-util .util-back{min-height:46px;padding:11px 16px;border-radius:999px;background:var(--c30);border:1px solid var(--line);font-weight:850;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+#view-util .util-card{background:var(--c30);border:1px solid var(--line);border-radius:24px;padding:18px;gap:13px;box-shadow:0 6px 20px rgba(15,23,42,.05)}
+#view-util .util-card h4{font-size:15px;font-weight:850;letter-spacing:-.01em}
+#view-util .util-note{font-size:13px;line-height:1.6;color:var(--ink2)}
+#view-util .util-drop{min-height:148px;border-radius:22px;padding:22px}
+#view-util .util-preview-stage,#view-util .util-qr-stage,#view-util .util-scan-stage,#view-util .util-page-preview{border-radius:22px;border:1px solid var(--line);background:var(--c60);overflow:hidden}
+#view-util .util-preview-stage img{max-height:380px}
+#view-util .util-input,#view-util .util-row input,#view-util .util-row select,#view-util .util-cv-form input,#view-util .util-cv-form textarea,#view-util .util-cv-form select,#view-util textarea.util-input{min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--c60);color:var(--ink);padding:12px 14px;font-size:15px;width:100%;box-sizing:border-box}
+#view-util .util-row{gap:12px}
+#view-util .util-row label{font-size:12.5px;gap:7px}
+#view-util .util-primary{min-height:54px;border-radius:17px;font-size:15px;padding:14px 20px;box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 28%,transparent)}
+#view-util .util-secondary{min-height:54px;border-radius:17px;font-size:14.5px;padding:14px 20px;background:var(--c60);border:1px solid var(--line)}
+#view-util .util-actions2{display:flex;gap:10px;flex-wrap:wrap}
+#view-util .util-actions2>*{flex:1 1 140px}
+#view-util .util-sticky{position:sticky;bottom:12px;z-index:6;display:flex;gap:10px;padding:12px;border-radius:22px;background:var(--c30);border:1px solid var(--line);box-shadow:0 16px 38px rgba(15,23,42,.18)}
+#view-util .util-tabs,#view-util .util-seg,#view-util .util-chips{display:flex;flex-wrap:wrap;gap:8px}
+#view-util .util-tab,#view-util .util-chipbtn{min-height:46px;padding:11px 17px;border-radius:999px;border:1px solid var(--line);background:var(--c60);color:var(--ink);font-weight:800}
+#view-util .util-tab.is-on,#view-util .util-chipbtn.on,#view-util .util-chipbtn.is-on{background:color-mix(in srgb,var(--acc) 16%,var(--c30));border-color:color-mix(in srgb,var(--acc) 55%,var(--line));color:var(--ink)}
+#view-util .util-chip{min-height:30px;padding:5px 11px;background:var(--c60);border:1px solid var(--line)}
+#view-util .util-empty{padding:28px 18px;border-radius:20px;background:var(--c60)}
+#view-util .util-result-box,#view-util .util-result-card,#view-util .util-gen-out{border-radius:20px;background:var(--c60);border:1px solid var(--line);padding:16px}
+#view-util .util-mini-btn{min-height:46px;border-radius:14px;padding:11px 15px;background:var(--c30)}
+#view-util .util-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+#view-util .util-stat{border-radius:18px;background:var(--c60);border:1px solid var(--line);padding:14px;text-align:center}
+#view-util .util-warn{border-radius:16px;padding:13px 15px;line-height:1.55}
+#view-util button{min-height:44px}
+#view-util .util-pdf-grid{gap:12px}
+#view-util .util-pdf-item{border-radius:18px;padding:10px;background:var(--c60)}
+#view-util .util-cv-preview{border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+/* karakter style tetap: terminal murni, brutal tegas, sketch kertas */
+html[data-design="terminal"] #view-util .util-tool-card,html[data-design="terminal"] #view-util .util-card,html[data-design="terminal"] #view-util .util-primary,html[data-design="terminal"] #view-util .util-secondary,html[data-design="terminal"] #view-util .util-back{border-radius:0;box-shadow:none;font-family:var(--font-mono)}
+html[data-design="brutalism"] #view-util .util-tool-card,html[data-design="brutalism"] #view-util .util-card{border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);border-radius:14px}
+html[data-design="sketch"] #view-util .util-tool-card,html[data-design="sketch"] #view-util .util-card{border-radius:22px 26px 20px 28px}
+body.hemat #view-util .util-tool-card,body.hemat #view-util .util-card{box-shadow:none}
+@media (prefers-reduced-motion:reduce){#view-util [data-util-panel]:not([hidden]){animation:none}}
+/* --- Dial kompas & kiblat premium --- */
+.sz-dial-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 2px}
+.sz-dial{width:min(272px,78vw);aspect-ratio:1;border-radius:50%;position:relative;background:radial-gradient(circle at 50% 38%,var(--c30),var(--c60) 78%);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -18px 34px rgba(15,23,42,.08),0 18px 38px rgba(15,23,42,.14)}
+.sz-dial svg{position:absolute;inset:0;width:100%;height:100%}
+.sz-dial .sz-rose{transition:none;will-change:transform;transform-origin:50% 50%}
+.sz-dial-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.sz-dial-deg{font-size:34px;font-weight:900;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+.sz-dial-dir{font-size:13px;font-weight:850;color:var(--acc);margin-top:4px;letter-spacing:.04em}
+.sz-dial-pin{position:absolute;left:50%;top:7px;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid var(--acc);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));z-index:3}
+.sz-dial.aligned{border-color:#16A34A;box-shadow:0 0 0 3px color-mix(in srgb,#16A34A 35%,transparent),0 18px 38px rgba(15,23,42,.14)}
+.sz-level-wrap{display:flex;align-items:center;gap:16px}
+.sz-level{width:118px;height:118px;flex:none;border-radius:50%;border:1px solid var(--line);position:relative;background:radial-gradient(circle at 50% 40%,var(--c30),var(--c60));box-shadow:inset 0 -12px 24px rgba(15,23,42,.08)}
+.sz-level::before{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border:1.5px dashed var(--ink2);border-radius:50%}
+.sz-level::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:1px;background:var(--line)}
+.sz-bubble{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,var(--acc) 55%);box-shadow:0 4px 10px rgba(15,23,42,.25);will-change:transform}
+.sz-sensor-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sz-dot{width:10px;height:10px;border-radius:50%;background:#94A3B8;flex:none}
+.sz-dot.live{background:#16A34A;box-shadow:0 0 0 4px color-mix(in srgb,#16A34A 22%,transparent)}
+.sz-dot.warn{background:#D97706}
+html[data-design="terminal"] .sz-dial,html[data-design="terminal"] .sz-level{border-radius:0;box-shadow:none;background:transparent}
+</style>
+
+<script>
+/* Perbaikan vonis 20:41-20:42: Mochi panel 2D hidup, cuaca tidak dempet,
+   header Utilitas seragam, kompas/kiblat dial premium + sensor native/web. */
+(function(){
+'use strict';
+function $(id){return document.getElementById(id);}
+
+/* ---------- Mochi Dynamic Panel: 2D seperti welcome, animasi hidup ---------- */
+(function mochiPanel(){
+  var stage=$('catStage'); if(!stage) return;
+  var gl=$('catGl'); if(gl) gl.remove();           /* 3D tidak dirender lagi di panel */
+  var cv=$('catCanvas'); if(cv) cv.remove();
+  var welcome=document.querySelector('.welcome-mochi svg');
+  var holder=document.createElement('div'); holder.className='panel-mochi';
+  if(welcome){ holder.innerHTML=welcome.outerHTML; }
+  stage.appendChild(holder);
+  var say=$('catSay');
+  var lines=['Miaw! Aku Mochi, penjaga menu ini','Purrr... halo! Mau ke mana kita?','Elus Mochi dong, ketuk aja','Mochi lagi jaga menu, aman terkendali','Kadang Mochi mikir... soal ikan'];
+  var night=['Miaw... Mochi ngantuk...','Udah malem, istirahat ya','Zzz... eh, miaw, halo...'];
+  var tap=['Miaw!!','Purrr... enak, lanjut dong','Hehe, kegelian!','Mochi sayang kamu'];
+  var pick=function(a){return a[Math.floor(Math.random()*a.length)];};
+  var isNight=function(){var h=new Date().getHours();return h>=21||h<5;};
+  function setSay(t){ if(say) say.textContent=t; }
+  function mood(){
+    holder.classList.toggle('sleepy',isNight());
+    setSay(pick(isNight()?night:lines));
+  }
+  mood(); setInterval(mood,45000);
+  /* kedip */
+  (function blink(){
+    setTimeout(function(){
+      holder.classList.add('blink');
+      setTimeout(function(){holder.classList.remove('blink');blink();},150);
+    },1800+Math.random()*3200);
+  })();
+  /* pupil melirik sentuhan/pointer di panel */
+  var pupils=holder.querySelectorAll('.wm-pupil');
+  var drawer=$('navDrawer');
+  function look(x,y){
+    var r=stage.getBoundingClientRect();
+    var dx=Math.max(-3.4,Math.min(3.4,(x-(r.left+r.width/2))/28));
+    var dy=Math.max(-2.4,Math.min(2.4,(y-(r.top+r.height/2))/34));
+    pupils.forEach(function(p){p.style.transform='translate('+dx+'px,'+dy+'px)';});
+  }
+  if(drawer){
+    drawer.addEventListener('pointermove',function(e){look(e.clientX,e.clientY);},{passive:true});
+    drawer.addEventListener('pointerdown',function(e){look(e.clientX,e.clientY);},{passive:true});
+  }
+  /* melirik acak saat diam */
+  setInterval(function(){
+    if(!drawer||!drawer.classList.contains('drawer-open'))return;
+    var dx=(Math.random()*6-3).toFixed(1),dy=(Math.random()*3-1.5).toFixed(1);
+    pupils.forEach(function(p){p.style.transform='translate('+dx+'px,'+dy+'px)';});
+  },3400);
+  stage.addEventListener('click',function(){
+    holder.classList.remove('happy'); void holder.offsetWidth; holder.classList.add('happy');
+    setSay(pick(isNight()?night:tap));
+    if(navigator.vibrate)try{navigator.vibrate(12);}catch(e){}
+    setTimeout(function(){holder.classList.remove('happy');},1200);
+  });
+})();
+
+/* ---------- Cuaca welcome: tombol berjarak + ikon ---------- */
+(function weatherBtns(){
+  var body=$('weatherBody'); if(!body) return;
+  var ICON={refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>',
+            pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>'};
+  function fix(){
+    var btns=body.querySelectorAll(':scope > button.wt-btn');
+    if(!btns.length) return;
+    var row=document.createElement('div'); row.className='wt-actions';
+    btns.forEach(function(b){
+      var t=b.textContent.trim();
+      if(!b.dataset.iconed){
+        b.dataset.iconed='1';
+        b.innerHTML=(/perbarui|refresh/i.test(t)?ICON.refresh:ICON.pin)+'<span>'+t+'</span>';
+      }
+      row.appendChild(b);
+    });
+    body.appendChild(row);
+  }
+  fix();
+  new MutationObserver(fix).observe(body,{childList:true});
+})();
+
+/* ---------- Header seragam semua layar Utilitas ---------- */
+(function utilHeads(){
+  var TITLES={bgremove:['Hapus Background','Foto & Dokumen'],compress:['Kompres Foto','Foto & Dokumen'],
+    photopdf:['Foto Jadi PDF','Foto & Dokumen'],cv:['CV & Surat','Foto & Dokumen'],tabel:['Foto Tabel jadi Spreadsheet','Foto & Dokumen'],
+    qr:['QR Code','QR & Keamanan'],pass:['Password Aman','QR & Keamanan'],convert:['Konverter','Hitung & Konversi'],
+    age:['Hitung Umur','Hitung & Konversi'],sholat:['Jadwal Sholat & Kiblat','Waktu & Kalender'],
+    'cuaca-jam':['Cuaca Per Jam','Waktu & Kalender'],jawa:['Kalender Jawa & Weton','Waktu & Kalender'],
+    bulan:['Fase Bulan & Hijriah','Waktu & Kalender'],kompas:['Kompas & Level','Alat HP'],
+    'jam-dunia':['Jam Dunia','Waktu & Kalender'],kata:['Penghitung Kata','Teks'],ejaan:['Pemeriksa Ejaan','Teks'],
+    wheel:['Wheel Spinner','Hiburan'],downloads:['Unduhan','Khusus APK'],storage:['Penyimpanan','Khusus APK']};
+  document.querySelectorAll('[data-util-panel]').forEach(function(p){
+    var key=p.dataset.utilPanel; if(key==='hub'||!TITLES[key])return;
+    if(p.querySelector('.util-screen-head')||p.querySelector('.sz-util-head'))return;
+    var back=p.querySelector('.util-back');
+    var head=document.createElement('div'); head.className='sz-util-head';
+    var title=document.createElement('h3');
+    title.innerHTML=TITLES[key][0]+'<small>Utilitas • '+TITLES[key][1]+'</small>';
+    if(back){ head.appendChild(back); }
+    head.appendChild(title);
+    /* buang label grup lama yang kini jadi judul */
+    var lbl=p.querySelector(':scope > div > .util-group-label, :scope > .util-group-label');
+    if(lbl) lbl.remove();
+    p.insertBefore(head,p.firstChild);
+  });
+})();
+
+/* ---------- Kompas & Kiblat: dial premium + sensor ---------- */
+var DIRS=['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];
+function dialSVG(kind){
+  var ticks='',labels='';
+  for(var d=0;d<360;d+=15){
+    var major=d%45===0, r1=major?78:84, r2=90, a=d*Math.PI/180;
+    ticks+='<line x1="'+(100+r1*Math.sin(a)).toFixed(1)+'" y1="'+(100-r1*Math.cos(a)).toFixed(1)+
+      '" x2="'+(100+r2*Math.sin(a)).toFixed(1)+'" y2="'+(100-r2*Math.cos(a)).toFixed(1)+
+      '" stroke="var(--ink2)" stroke-width="'+(major?2.4:1.2)+'" opacity="'+(major?0.85:0.4)+'"/>';
+  }
+  var names=['U','TL','T','TG','S','BD','B','BL'];
+  names.forEach(function(n,i){
+    var a=i*45*Math.PI/180, r=64;
+    labels+='<text x="'+(100+r*Math.sin(a)).toFixed(1)+'" y="'+(100-r*Math.cos(a)+5).toFixed(1)+
+      '" text-anchor="middle" font-size="'+(i%2?12:16)+'" font-weight="850" fill="'+(i===0?'#DC2626':'var(--ink)')+'">'+n+'</text>';
+  });
+  var needle='<polygon points="100,26 108,100 92,100" fill="#DC2626"/><polygon points="100,174 108,100 92,100" fill="var(--ink2)" opacity=".55"/><circle cx="100" cy="100" r="7" fill="var(--c30)" stroke="var(--line)"/>';
+  var kaaba=kind==='qibla'
+    ? '<g id="szKaabaMark"><polygon points="100,44 106,100 94,100" fill="var(--acc)" opacity=".9"/><circle cx="100" cy="30" r="13" fill="#111827" stroke="#D4AF37" stroke-width="2"/><rect x="93" y="24" width="14" height="12" rx="1.5" fill="#1F2937" stroke="#D4AF37"/><line x1="93" y1="28" x2="107" y2="28" stroke="#D4AF37" stroke-width="2"/></g>'
+      +'<polygon points="100,44 106,100 94,100" fill="var(--acc)" opacity=".9"/>'
+    : needle;
+  return '<svg viewBox="0 0 200 200" aria-hidden="true"><g class="sz-rose">'+ticks+labels+kaaba+'</g></svg>';
+}
+function savedCity(){try{return JSON.parse(localStorage.getItem('sanzzai_weather_city_v1')||'null');}catch(e){return null;}}
+function qibla(lat,lon){
+  var rad=Math.PI/180,dLon=(39.8262-lon)*rad,phi=lat*rad;
+  var y=Math.sin(dLon),x=Math.cos(phi)*Math.tan(21.4225*rad)-Math.sin(phi)*Math.cos(dLon);
+  var bearing=(Math.atan2(y,x)/rad+360)%360;
+  var dLat=(21.4225-lat)*rad;
+  var h=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(phi)*Math.cos(21.4225*rad)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return{bearing:bearing,km:6371*2*Math.asin(Math.sqrt(h))};
+}
+var sensor={on:false,heading:null,shown:null,absolute:false,lastAt:0,raf:0,beta:null,gamma:null};
+function shortest(from,to){return ((to-from+540)%360)-180;}
+function paint(){
+  sensor.raf=0;
+  if(sensor.heading==null)return;
+  if(sensor.shown==null)sensor.shown=sensor.heading;
+  sensor.shown=(sensor.shown+shortest(sensor.shown,sensor.heading)*0.22+360)%360;
+  if(Math.abs(shortest(sensor.shown,sensor.heading))>0.4)sensor.raf=requestAnimationFrame(paint);
+  var h=sensor.shown;
+  document.querySelectorAll('.sz-rose').forEach(function(r){r.style.transform='rotate('+(-h)+'deg)';});
+  var deg=$('szKpDeg'),dir=$('szKpDir');
+  if(deg)deg.textContent=Math.round(h)+'°';
+  if(dir)dir.textContent=DIRS[Math.round(h/45)%8];
+  var city=savedCity(),qd=$('szQiblaDial');
+  if(city&&qd){
+    var q=qibla(city.lat,city.lon),diff=Math.abs(shortest(h,q.bearing));
+    qd.classList.toggle('aligned',diff<=3);
+    var st=$('szQiblaState');
+    if(st)st.innerHTML=diff<=3?'<b style="color:#16A34A">Sejajar kiblat.</b> Hadapmu sudah tepat.'
+      :'Putar HP '+(shortest(h,q.bearing)>0?'ke kanan':'ke kiri')+' <b>'+Math.round(diff)+'°</b> lagi sampai tanda Ka’bah di atas.';
+  }
+  if(sensor.beta!=null){
+    var b=$('szBubble');
+    if(b)b.style.transform='translate('+Math.max(-36,Math.min(36,sensor.gamma||0))+'px,'+Math.max(-36,Math.min(36,sensor.beta))+'px)';
+    var lv=$('szLevelText');
+    if(lv)lv.innerHTML='Depan-belakang <b>'+Math.round(sensor.beta)+'°</b><br>Kiri-kanan <b>'+Math.round(sensor.gamma||0)+'°</b>'+
+      (Math.abs(sensor.beta)<2&&Math.abs(sensor.gamma||0)<2?'<br><b style="color:#16A34A">Rata.</b>':'');
+  }
+}
+function setHeading(deg,absolute,beta,gamma,source){
+  if(typeof deg!=='number'||isNaN(deg))return;
+  if(sensor.absolute&&!absolute&&source==='web')return; /* jangan ditimpa sensor relatif */
+  sensor.heading=((deg%360)+360)%360;
+  if(absolute)sensor.absolute=true;
+  if(typeof beta==='number')sensor.beta=beta;
+  if(typeof gamma==='number')sensor.gamma=gamma;
+  sensor.lastAt=Date.now();
+  var dot=$('szSensorDot'),note=$('szKpNote');
+  if(dot)dot.className='sz-dot '+(sensor.absolute?'live':'warn');
+  if(note)note.textContent=sensor.absolute
+    ?'Sensor kompas aktif'+(source==='native'?' (native APK)':'')+'. Jauhkan dari magnet/besi; kalibrasi gerakan angka 8 bila meleset.'
+    :'Sensor arah relatif — bisa meleset dari utara sebenarnya. Kalibrasi gerakan angka 8.';
+  if(!sensor.raf)sensor.raf=requestAnimationFrame(paint);
+}
+window.__szCompassHeading=function(deg,accuracy,beta,gamma){
+  setHeading(deg,true,beta,gamma,'native');
+  var note=$('szKpNote');
+  if(note&&typeof accuracy==='number'&&accuracy>=0&&accuracy<2)
+    note.textContent='Sensor kompas aktif, akurasi rendah — kalibrasi gerakan angka 8, jauhkan dari magnet/besi.';
+};
+function onOrient(e){
+  var heading=null,abs=false;
+  if(typeof e.webkitCompassHeading==='number'){heading=e.webkitCompassHeading;abs=true;}
+  else if(e.absolute&&typeof e.alpha==='number'){heading=(360-e.alpha)%360;abs=true;}
+  else if(typeof e.alpha==='number'){heading=(360-e.alpha)%360;}
+  if(heading!=null)setHeading(heading,abs,
+    typeof e.beta==='number'?(e.beta>90?180-e.beta:e.beta):null,
+    typeof e.gamma==='number'?e.gamma:null,'web');
+}
+function startSensor(){
+  if(sensor.on)return; sensor.on=true;
+  var N=window.SanzzNative,note=$('szKpNote');
+  if(N&&N.startCompass){ try{N.startCompass();}catch(e){} }
+  if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    DeviceOrientationEvent.requestPermission().then(function(r){
+      if(r==='granted'){window.addEventListener('deviceorientation',onOrient);}
+      else if(note&&!(N&&N.startCompass))note.textContent='Izin sensor ditolak. Kompas tidak bisa jalan tanpa izin.';
+    }).catch(function(){});
+  }else if(window.DeviceOrientationEvent){
+    window.addEventListener('deviceorientationabsolute',onOrient);
+    window.addEventListener('deviceorientation',onOrient);
+  }
+  setTimeout(function(){
+    if(sensor.on&&Date.now()-sensor.lastAt>2800){
+      var n=$('szKpNote'),d=$('szSensorDot');
+      if(d)d.className='sz-dot warn';
+      if(n)n.textContent=(window.SanzzNative&&window.SanzzNative.startCompass)
+        ?'Sensor belum menjawab. HP ini mungkin tidak punya magnetometer, atau perlu kalibrasi gerakan angka 8.'
+        :'Sensor orientasi tidak menjawab di browser ini. Di APK SanzzAI 1.7 kompas memakai sensor native.';
+    }
+  },3000);
+}
+function stopSensor(){
+  if(!sensor.on)return; sensor.on=false;
+  var N=window.SanzzNative;
+  if(N&&N.stopCompass){try{N.stopCompass();}catch(e){}}
+  window.removeEventListener('deviceorientationabsolute',onOrient);
+  window.removeEventListener('deviceorientation',onOrient);
+}
+window.__szCompassStart=startSensor; window.__szCompassStop=stopSensor;
+
+/* bangun ulang layar kompas */
+(function buildCompass(){
+  var p=document.querySelector('[data-util-panel="kompas"]'); if(!p)return;
+  var cards=p.querySelectorAll('.util-card');
+  if(cards[0])cards[0].innerHTML='<h4>Kompas</h4><div class="sz-dial-wrap">'+
+    '<div class="sz-dial" id="szKpDial"><div class="sz-dial-pin"></div>'+dialSVG('compass')+
+    '<div class="sz-dial-center"><div class="sz-dial-deg" id="szKpDeg">—</div><div class="sz-dial-dir" id="szKpDir">Menunggu sensor</div></div></div>'+
+    '<div class="sz-sensor-status"><span class="sz-dot" id="szSensorDot"></span><p class="util-note" id="szKpNote">Tekan aktifkan, lalu putar HP perlahan. Jauhkan dari magnet/besi.</p></div>'+
+    '<button type="button" class="util-primary" id="szKpBtn" style="width:100%">Aktifkan sensor</button></div>';
+  if(cards[1])cards[1].innerHTML='<h4>Level kemiringan</h4><div class="sz-level-wrap">'+
+    '<div class="sz-level"><span class="sz-bubble" id="szBubble"></span></div>'+
+    '<div class="util-note" id="szLevelText">Menunggu sensor… letakkan HP di permukaan untuk mengukur rata.</div></div>';
+  var btn=$('szKpBtn'); if(btn)btn.addEventListener('click',startSensor);
+})();
+/* bangun ulang kartu kiblat di Jadwal Sholat */
+(function buildQibla(){
+  var needle=$('shNeedle'); if(!needle)return;
+  var card=needle.closest('.util-card'); if(!card)return;
+  card.innerHTML='<h4>Arah kiblat</h4><div class="sz-dial-wrap">'+
+    '<div class="sz-dial" id="szQiblaDial"><div class="sz-dial-pin"></div>'+dialSVG('qibla')+
+    '<div class="sz-dial-center"><div class="sz-dial-deg" id="szQiblaDeg">—</div><div class="sz-dial-dir">dari utara</div></div></div>'+
+    '<p class="util-note" id="szQiblaInfo">Atur lokasi/kota dulu di atas.</p>'+
+    '<p class="util-note" id="szQiblaState" role="status"></p>'+
+    '<button type="button" class="util-primary" id="szQiblaBtn" style="width:100%">Aktifkan kompas HP</button>'+
+    '<p class="util-note">Putar HP sampai tanda Ka’bah sejajar penanda di atas. Tanpa sensor, hadapkan HP ke utara lalu putar badan mengikuti derajat kiblat.</p></div>';
+  var btn=$('szQiblaBtn'); if(btn)btn.addEventListener('click',startSensor);
+  refreshQibla();
+})();
+function refreshQibla(){
+  var city=savedCity(),info=$('szQiblaInfo'),deg=$('szQiblaDeg'),mark=$('szKaabaMark');
+  if(!info)return;
+  if(!city){info.textContent='Atur lokasi/kota dulu di atas.';if(deg)deg.textContent='—';return;}
+  var q=qibla(city.lat,city.lon);
+  if(deg)deg.textContent=q.bearing.toFixed(1).replace('.',',')+'°';
+  info.innerHTML='Dari <b>'+city.name+'</b> kiblat <b>'+q.bearing.toFixed(1).replace('.',',')+'°</b> dari utara, jarak ke Makkah ±<b>'+
+    Math.round(q.km).toLocaleString('id-ID')+' km</b>.';
+  if(mark)mark.setAttribute('transform','rotate('+q.bearing+' 100 100)');
+  var rose=document.querySelector('#szQiblaDial .sz-rose');
+  /* panah kiblat ikut berputar bersama rose: putar grup panah via mark parent */
+  if(sensor.heading!=null&&!sensor.raf)sensor.raf=requestAnimationFrame(paint);
+}
+/* sensor hanya hidup saat layar kompas/kiblat terbuka */
+(function sensorLifecycle(){
+  var orig=window.__szOpenUtil;
+  if(orig)window.__szOpenUtil=function(key){
+    orig(key);
+    if(key==='kompas'||key==='sholat'){refreshQibla();startSensor();}
+    else stopSensor();
+  };
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('#navChatBtn,#navProjectsBtn,#navSettingsBtn,#drawerNewChatBtn');
+    if(t)stopSensor();
+  },true);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)stopSensor();});
+  /* kota berubah -> kiblat ikut */
+  setInterval(function(){
+    var p=document.querySelector('[data-util-panel="sholat"]');
+    if(p&&!p.hidden)refreshQibla();
+  },4000);
+})();
+})();
+</script>
+
+<style id="sz-layout-signifikan">
+/* Tata letak signifikan: welcome padat, composer tenang, header utilitas baru */
+html[data-design] #welcomeCard .welcome-mochi{width:92px;height:92px;margin-top:0}
+html[data-design] #welcomeCard .welcome-mochi svg{width:92px;height:92px}
+html[data-design] #welcomeCard h2{font-size:clamp(23px,6.4vw,29px)}
+html[data-design] .welcome-sub{font-size:13px}
+html[data-design] .welcome-tiles{margin-top:10px}
+html[data-design] .welcome-tile{min-height:0;padding:12px}
+.welcome-tile .wt-actions .wt-btn{flex:1 1 auto;justify-content:center;padding:9px 8px;font-size:12px;white-space:nowrap}
+/* composer: satu baris tenang — lampiran, Agent, kirim. Status hanya bila bermasalah */
+#chatForm .sz-conn-pill,#chatForm .sz-status-dot,#chatForm [data-conn-status]{transition:opacity .25s}
+#chatForm.sz-calm .sz-conn-pill,#chatForm.sz-calm .sz-status-dot{display:none!important}
+#chatForm .composer-row,#chatForm .composer-controls{gap:8px}
+/* header utilitas: tombol kembali kecil di atas, judul besar satu baris */
+#view-util .sz-util-head{flex-direction:column;align-items:flex-start;gap:8px;padding:2px 0 6px}
+#view-util .sz-util-head .util-back{min-height:40px;padding:8px 14px;font-size:12.5px}
+#view-util .sz-util-head h3{font-size:26px;line-height:1.12;white-space:normal}
+#view-util .util-screen-head{flex-wrap:wrap}
+.sz-sensor-status{flex-wrap:nowrap;align-items:flex-start}
+.sz-sensor-status .sz-dot{margin-top:5px}
+/* Mochi panel lebih besar */
+#catStage{width:148px!important;height:140px!important}
+#catStage .panel-mochi{width:140px;height:140px}
+/* grid global permukaan utama */
+#view-settings>div,#view-util .util-wrap{padding-left:14px;padding-right:14px}
+.panel,.group-list{border-radius:22px}
+button{touch-action:manipulation}
+</style>
+
+<script>
+/* Composer tenang: bar atas hanya Agent + status bermasalah */
+(function(){
+  function calm(){
+    var conn=document.getElementById('connPillText');
+    var pill=document.getElementById('connPill');
+    var online=conn&&/online/i.test(conn.textContent);
+    if(pill)pill.style.display=online?'none':'';
+    var st=document.getElementById('composerStatus');
+    if(st)st.style.display=st.textContent.trim()?'':'none';
+    document.querySelectorAll('#chatFooterBar button').forEach(function(b){
+      if(/template/i.test(b.textContent))b.style.display='none';
+    });
+  }
+  calm(); setInterval(calm,1500);
+  var bar=document.getElementById('chatFooterBar');
+  if(bar)new MutationObserver(calm).observe(bar,{childList:true,subtree:true,characterData:true});
+})();
+</script>
+
+<style id="sz-welcome-compact">
+#modelChip,#templatesBtn{display:none!important}
+#composerMeta{display:flex;align-items:center;justify-content:space-between;min-height:0;padding:0 2px 6px}
+html[data-design] #welcomeCard .welcome-mochi{width:74px;height:74px}
+html[data-design] #welcomeCard .welcome-mochi svg{width:74px;height:74px}
+html[data-design] .welcome-greet{margin-top:2px}
+html[data-design] #welcomeCard h2{margin:2px 0 4px}
+.welcome-tile .wt-meta{font-size:11px}
+.welcome-tile .wt-quote{font-size:12.5px}
+</style>
 
 </body>
 </html>
