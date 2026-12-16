@@ -4198,45 +4198,152 @@
     html[data-design="terminal"] .flashcard-face { border-radius:0; font-family:var(--font-mono); }
     @media (prefers-reduced-motion: reduce){ .flashcard-inner{transition:none} }
     /* UTILITAS: kompres foto, foto PDF, CV & surat, konverter & umur */
-    .util-wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-    .util-group-label{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;opacity:.65;margin-top:6px}
+    /* UTILITAS v2: hub kategori + layar sendiri per alat (60/30/10) */
+    .util-wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:96px}
+    .util-group-label{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2,#64748B);margin:8px 2px 0}
+    .util-hub-head{padding:6px 2px 0}
+    .util-hub-head h2{font-size:26px;font-weight:850;letter-spacing:-.03em;margin:0;color:var(--ink,inherit)}
+    .util-hub-head p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--ink2,#64748B)}
+    .util-hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .util-tool-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:118px;padding:16px;border-radius:22px;border:1px solid var(--line,rgba(148,163,184,.25));background:var(--c30,rgba(148,163,184,.08));color:var(--ink,inherit);font:inherit;text-align:left;cursor:pointer;transition:transform .18s cubic-bezier(.3,1.1,.35,1),border-color .18s}
+    .util-tool-card:active{transform:scale(.975)}
+    .util-tool-card.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center}
+    .util-tool-ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;background:var(--acc-soft,rgba(124,58,237,.13));color:var(--acc,#2563EB)}
+    .util-tool-ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .util-tool-card b{font-size:15px;font-weight:800;letter-spacing:-.01em}
+    .util-tool-card>span:not(.util-tool-ic):not(.util-tool-go){font-size:12px;line-height:1.45;color:var(--ink2,#64748B)}
+    .util-tool-card b{color:var(--ink,inherit)}
+    .util-tool-card.wide>span:nth-child(2){font-size:12px;line-height:1.45;color:var(--ink2,#64748B)}
+    .util-tool-card .util-tool-go{margin-left:auto;flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:999px;background:var(--c60,rgba(148,163,184,.12));color:var(--ink2,#64748B);font-size:17px;font-weight:800}
+    .util-screen{display:flex;flex-direction:column;gap:14px;animation:utilScreenIn .32s cubic-bezier(.32,.72,.28,1)}
+    @keyframes utilScreenIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+    .util-screen[hidden],.util-hub[hidden]{display:none!important}
+    .util-screen-head{display:flex;align-items:center;gap:10px;padding:2px 0}
+    .util-back{min-width:44px;min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.3));background:var(--c30,rgba(148,163,184,.08));color:var(--ink,inherit);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+    .util-back:active{transform:scale(.96)}
+    .util-screen-head h3{flex:1;font-size:21px;font-weight:850;letter-spacing:-.025em;margin:0;color:var(--ink,inherit)}
+    .util-note{font-size:12.5px;color:var(--ink2,#64748B);margin:0;line-height:1.55}
+    .util-card{background:var(--c30,rgba(148,163,184,.08));border:1px solid var(--line,rgba(148,163,184,.2));border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+    .util-card h4{margin:0;font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--ink,inherit)}
+    .util-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:132px;border:1.5px dashed color-mix(in srgb,var(--acc,#2563EB) 45%,var(--line,rgba(148,163,184,.4)));border-radius:20px;background:color-mix(in srgb,var(--acc,#2563EB) 5%,transparent);font-weight:800;font-size:15px;color:var(--ink,inherit);cursor:pointer;padding:18px;text-align:center}
+    .util-drop small{font-weight:600;font-size:12px;color:var(--ink2,#64748B)}
+    .util-drop svg{width:30px;height:30px;fill:none;stroke:var(--acc,#2563EB);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .util-preview-stage{border-radius:20px;overflow:hidden;border:1px solid var(--line,rgba(148,163,184,.25));background:var(--c60,rgba(148,163,184,.1))}
+    .util-preview-stage img{display:block;width:100%;max-height:340px;object-fit:contain;background:repeating-conic-gradient(rgba(148,163,184,.18) 0% 25%,transparent 0% 50%) 0 0/20px 20px}
+    .util-preview-meta{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;font-size:12px;color:var(--ink2,#64748B)}
+    .util-preview-meta b{color:var(--ink,inherit);width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+    .util-chip{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:999px;background:var(--c30b,rgba(148,163,184,.14));font-weight:700}
+    .util-empty{padding:22px 16px;text-align:center;font-size:13px;line-height:1.55;color:var(--ink2,#64748B);border:1px dashed var(--line,rgba(148,163,184,.35));border-radius:18px}
     .util-tabs{display:flex;flex-wrap:wrap;gap:8px}
-    .util-tab{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.3));background:var(--c30,rgba(148,163,184,.1));color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-    .util-tab.is-on{background:var(--sel-bg,var(--acc-soft,rgba(124,58,237,.14)));color:var(--ink,inherit);border-color:color-mix(in srgb,var(--acc,#7C3AED) 45%,var(--line,rgba(148,163,184,.3)));font-weight:800}
-    .util-panel{background:var(--c30,rgba(148,163,184,.08));border:1px solid var(--line,rgba(148,163,184,.2));border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
-    .util-panel[hidden],.util-row[hidden]{display:none}
-    .util-panel h3{font-size:17px;font-weight:800;margin:4px 0 0}
-    .util-note{font-size:12.5px;opacity:.75;margin:0;line-height:1.5}
-    .util-file-btn{display:grid;place-items:center;min-height:52px;border:1.5px dashed var(--line,rgba(148,163,184,.45));border-radius:16px;font-weight:700;font-size:14px;cursor:pointer;padding:10px}
+    .util-tab{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.3));background:var(--c30,rgba(148,163,184,.1));color:var(--ink,inherit);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    .util-tab.is-on{background:var(--sel-bg,var(--acc-soft,rgba(124,58,237,.14)));border-color:color-mix(in srgb,var(--acc,#7C3AED) 45%,var(--line,rgba(148,163,184,.3)));font-weight:800}
+    .util-panel{display:flex;flex-direction:column;gap:14px}
     .util-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-    .util-row label{flex:1 1 130px;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
-    .util-row input,.util-row select,.util-cv-form input,.util-cv-form textarea,.util-cv-form select{min-height:44px;border-radius:13px;border:1px solid var(--line,rgba(148,163,184,.3));background:var(--c60,rgba(255,255,255,.06));color:inherit;padding:9px 12px;font:inherit;font-size:14px;width:100%;box-sizing:border-box}
-    .util-row input:focus,.util-row select:focus,.util-cv-form input:focus,.util-cv-form textarea:focus{outline:none;border-color:color-mix(in srgb,var(--ink2,#64748B) 55%,var(--line,rgba(148,163,184,.3)));box-shadow:0 0 0 3px color-mix(in srgb,var(--ink2,#64748B) 14%,transparent)}
-    .util-primary{flex:1;min-height:48px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--acc,#2563EB),var(--acc2,#7C3AED));color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:12px 18px}
-    .util-secondary{flex:1;min-height:48px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.35));background:transparent;color:inherit;font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:12px 18px}
-    .util-swap{min-height:44px;min-width:44px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.35));background:transparent;color:inherit;font-size:17px;cursor:pointer}
-    .util-results{display:flex;flex-direction:column;gap:10px}
-    .util-result-card{display:flex;gap:12px;align-items:center;background:var(--c60,rgba(255,255,255,.05));border:1px solid var(--line,rgba(148,163,184,.2));border-radius:16px;padding:10px}
-    .util-result-card img{width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none}
-    .util-result-card .ur-meta{flex:1;min-width:0;font-size:12px;line-height:1.55}
-    .util-result-card .ur-meta b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .util-mini-btn{min-height:44px;padding:8px 13px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.35));background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-    .util-pdf-list{display:flex;flex-direction:column;gap:8px}
-    .util-pdf-item{display:flex;gap:10px;align-items:center;background:var(--c60,rgba(255,255,255,.05));border:1px solid var(--line,rgba(148,163,184,.2));border-radius:14px;padding:8px}
-    .util-pdf-item img{width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none}
-    .util-pdf-item .up-meta{flex:1;min-width:0;font-size:12px}
-    .util-pdf-item .up-meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+    .util-row label{flex:1 1 130px;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--ink,inherit)}
+    .util-row input,.util-row select,.util-cv-form input,.util-cv-form textarea,.util-cv-form select{min-height:48px;border-radius:14px;border:1px solid var(--line,rgba(148,163,184,.3));background:var(--c60,rgba(255,255,255,.06));color:var(--ink,inherit);padding:10px 12px;font:inherit;font-size:14px;width:100%;box-sizing:border-box}
+    .util-row input:focus,.util-row select:focus,.util-cv-form input:focus,.util-cv-form textarea:focus{outline:none;border-color:color-mix(in srgb,var(--acc,#2563EB) 55%,var(--line,rgba(148,163,184,.3)));box-shadow:0 0 0 3px color-mix(in srgb,var(--acc,#2563EB) 16%,transparent)}
+    .util-primary{flex:1;min-height:52px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--acc,#2563EB),var(--acc2,#7C3AED));color:#fff;font:inherit;font-weight:800;font-size:14.5px;cursor:pointer;padding:13px 18px;transition:transform .15s}
+    .util-primary:active{transform:scale(.98)}
+    .util-primary:disabled{opacity:.45;cursor:default}
+    .util-secondary{flex:1;min-height:52px;border-radius:16px;border:1px solid var(--line,rgba(148,163,184,.35));background:var(--c30,transparent);color:var(--ink,inherit);font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:13px 18px}
+    .util-sticky{position:sticky;bottom:10px;z-index:5;display:flex;gap:10px;padding:10px;border-radius:20px;background:var(--c30,#171C24);border:1px solid var(--line,rgba(148,163,184,.25));box-shadow:0 10px 30px rgba(0,0,0,.18)}
+    .util-conv-row{display:grid;grid-template-columns:1fr 52px 1fr;align-items:end}
+    .util-conv-row label{min-width:0}
+    .util-swap{min-height:52px;min-width:48px;border-radius:14px;border:1px solid var(--line,rgba(148,163,184,.35));background:var(--c30,transparent);color:var(--ink,inherit);font-size:17px;cursor:pointer}
+    .util-results{display:flex;flex-direction:column;gap:12px}
+    .util-result-card{display:flex;flex-direction:column;gap:10px;background:var(--c30,rgba(148,163,184,.08));border:1px solid var(--line,rgba(148,163,184,.2));border-radius:20px;padding:12px}
+    .util-result-card>img{width:100%;max-height:280px;object-fit:contain;border-radius:14px;background:repeating-conic-gradient(rgba(148,163,184,.18) 0% 25%,transparent 0% 50%) 0 0/20px 20px}
+    .util-result-card .ur-meta{font-size:12.5px;line-height:1.6;color:var(--ink2,#64748B)}
+    .util-result-card .ur-meta b{font-size:14px;display:block;color:var(--ink,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .util-result-actions{display:flex;gap:8px}
+    .util-result-actions .util-mini-btn{flex:1}
+    .util-mini-btn{min-height:44px;padding:9px 14px;border-radius:12px;border:1px solid var(--line,rgba(148,163,184,.35));background:var(--c30,transparent);color:var(--ink,inherit);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+    .util-mini-btn:active{transform:scale(.96)}
+    .util-pdf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .util-pdf-item{display:flex;flex-direction:column;gap:6px;background:var(--c30,rgba(148,163,184,.08));border:1px solid var(--line,rgba(148,163,184,.2));border-radius:16px;padding:8px}
+    .util-pdf-item img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:11px}
+    .util-pdf-item .up-meta{font-size:11px;color:var(--ink2,#64748B);min-width:0}
+    .util-pdf-item .up-meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--ink,inherit)}
+    .util-pdf-ops{display:flex;gap:5px}
+    .util-pdf-ops button{flex:1;min-height:38px;border-radius:9px;border:1px solid var(--line,rgba(148,163,184,.35));background:transparent;color:var(--ink,inherit);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+    .util-page-preview{margin:0 auto;width:min(220px,70%);aspect-ratio:210/297;border-radius:8px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.2);display:grid;place-items:center;overflow:hidden}
+    .util-page-preview img{width:100%;height:100%;object-fit:contain}
     .util-cv-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .util-cv-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+    .util-cv-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--ink,inherit)}
     .util-cv-form label.wide{grid-column:1/-1}
-    .util-cv-preview{background:#fff;color:#111;border-radius:14px;padding:22px;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;min-height:180px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+    input[type=file]::file-selector-button{min-height:36px;border:0;border-radius:10px;background:var(--acc-soft,rgba(124,58,237,.14));color:var(--ink,inherit);font:inherit;font-weight:800;padding:7px 12px;margin-right:8px;cursor:pointer}
+    .util-cv-preview{background:#fff;color:#111;border-radius:10px;padding:24px;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;min-height:300px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
     .util-cv-preview img{width:84px;height:104px;object-fit:cover;float:right;border-radius:6px;margin:0 0 8px 12px}
-    .util-result-box{background:var(--c60,rgba(255,255,255,.05));border:1px solid var(--line,rgba(148,163,184,.2));border-radius:16px;padding:14px;font-size:14px;line-height:1.7;min-height:24px}
+    .util-result-box{background:var(--c30,rgba(148,163,184,.08));border:1px solid var(--line,rgba(148,163,184,.2));border-radius:20px;padding:20px 16px;font-size:14px;line-height:1.7;color:var(--ink2,#64748B);text-align:center}
     .util-result-box:empty{display:none}
-    .util-result-box b.big{font-size:20px}
-    html[data-design="terminal"] .util-panel,html[data-design="terminal"] .util-tab,html[data-design="terminal"] .util-result-box,html[data-design="terminal"] .util-result-card{border-radius:0;font-family:var(--font-mono)}
+    .util-result-box b.big{display:block;font-size:27px;font-weight:850;letter-spacing:-.02em;line-height:1.25;color:var(--ink,inherit);margin-bottom:6px;word-break:break-word}
+    html[data-design="terminal"] .util-card,html[data-design="terminal"] .util-tool-card,html[data-design="terminal"] .util-tab,html[data-design="terminal"] .util-result-box,html[data-design="terminal"] .util-result-card,html[data-design="terminal"] .util-primary,html[data-design="terminal"] .util-secondary,html[data-design="terminal"] .util-back{border-radius:0;font-family:var(--font-mono)}
     html[data-design="terminal"] .util-tab.is-on{background:#14532D;color:#86EFAC}
-    
+    @media (prefers-reduced-motion: reduce){.util-screen{animation:none}.util-tool-card,.util-primary{transition:none}}
+    /* UTILITAS: material per style (geometri sama, karakter beda) + motion */
+    @keyframes utilRise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+    .util-hub .util-tool-card{animation:utilRise .45s cubic-bezier(.32,.72,.28,1) both}
+    .util-hub-grid .util-tool-card:nth-child(2){animation-delay:.05s}
+    .util-hub-grid .util-tool-card:nth-child(3){animation-delay:.1s}
+    .util-preview-stage,.util-result-card,.util-pdf-item{animation:utilRise .4s cubic-bezier(.32,.72,.28,1) both}
+    .util-tool-card:focus-visible,.util-tab:focus-visible,.util-primary:focus-visible,.util-secondary:focus-visible,.util-back:focus-visible,.util-mini-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--acc,#2563EB) 55%,transparent);outline-offset:2px}
+    /* iOS: grouped inset, continuous corners, quiet chrome */
+    html[data-design="ios"] .util-tool-card,html[data-design="ios"] .util-card,html[data-design="ios"] .util-result-box{border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+    html[data-design="ios"] .util-primary{border-radius:14px;background:var(--acc,#007AFF)}
+    html[data-design="ios"] .util-back{border:0;background:transparent;color:var(--acc,#007AFF);padding-left:4px}
+    html[data-design="ios"] .util-screen-head h3{font-size:24px}
+    html[data-design="ios"] .util-group-label{letter-spacing:.04em;text-transform:none;font-size:13px;font-weight:600}
+    /* Material You: tonal roles, full-round buttons */
+    html[data-design="material"] .util-tool-card,html[data-design="material"] .util-card{border-radius:24px;border-color:transparent}
+    html[data-design="material"] .util-primary,html[data-design="material"] .util-secondary{border-radius:999px}
+    html[data-design="material"] .util-tool-ic{border-radius:999px}
+    /* Glass/Liquid: translucent + highlight edge, blur kecil hanya sticky */
+    html[data-design="glass"] .util-tool-card,html[data-design="glass"] .util-card,html[data-design="glass"] .util-result-box,html[data-design="glass"] .util-result-card{background:color-mix(in srgb,var(--c30,#fff) 55%,transparent);border-color:color-mix(in srgb,#fff 45%,var(--line));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent),0 8px 24px rgba(15,23,42,.10)}
+    html[data-design="glass"] .util-sticky{backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4)}
+    html.app-perf[data-design="glass"] .util-sticky{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+    /* Neumorphism: satu material, dual shadow, aksen hanya state aktif */
+    html[data-design="neumorphism"] .util-tool-card,html[data-design="neumorphism"] .util-card,html[data-design="neumorphism"] .util-result-box{border:0;box-shadow:6px 6px 14px rgba(15,23,42,.14),-6px -6px 14px rgba(255,255,255,.55)}
+    html.dark[data-design="neumorphism"] .util-tool-card,html.dark[data-design="neumorphism"] .util-card{box-shadow:6px 6px 14px rgba(0,0,0,.5),-6px -6px 14px rgba(255,255,255,.06)}
+    html[data-design="neumorphism"] .util-tab.is-on{box-shadow:inset 3px 3px 8px rgba(15,23,42,.18),inset -3px -3px 8px rgba(255,255,255,.5)}
+    /* Clay: radius besar, inner highlight + soft outer */
+    html[data-design="clay"] .util-tool-card,html[data-design="clay"] .util-card,html[data-design="clay"] .util-result-box{border-radius:28px;box-shadow:inset 0 2px 0 rgba(255,255,255,.65),inset 0 -6px 12px rgba(15,23,42,.07),0 12px 26px rgba(15,23,42,.13)}
+    html[data-design="clay"] .util-primary{border-radius:20px;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 8px 18px rgba(15,23,42,.18)}
+    /* Brutalism: border tegas, hard shadow, radius kecil */
+    html[data-design="brutal"] .util-tool-card,html[data-design="brutal"] .util-card,html[data-design="brutal"] .util-result-box,html[data-design="brutal"] .util-tab,html[data-design="brutal"] .util-back{border:2px solid var(--ink,#111);border-radius:6px;box-shadow:4px 4px 0 var(--ink,#111)}
+    html[data-design="brutal"] .util-primary{border:2px solid var(--ink,#111);border-radius:6px;box-shadow:4px 4px 0 var(--ink,#111)}
+    html[data-design="brutal"] .util-tool-card:active,html[data-design="brutal"] .util-primary:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink,#111)}
+    /* Minimal/Swiss: grid + tipografi, radius 0, tanpa shadow */
+    html[data-design="minimal"] .util-tool-card,html[data-design="minimal"] .util-card,html[data-design="minimal"] .util-result-box,html[data-design="minimal"] .util-tab,html[data-design="minimal"] .util-primary,html[data-design="minimal"] .util-secondary,html[data-design="minimal"] .util-back,html[data-design="minimal"] .util-drop{border-radius:0;box-shadow:none}
+    html[data-design="minimal"] .util-hub-head h2{font-size:32px;letter-spacing:-.04em}
+    html[data-design="minimal"] .util-tool-ic{border-radius:0;background:transparent;border:1px solid var(--line)}
+    /* OLED: hitam pekat, border tipis */
+    html[data-design="oled"] .util-tool-card,html[data-design="oled"] .util-card,html[data-design="oled"] .util-result-box{background:#000;border-color:#1f2937}
+    /* Aurora: tint gradasi tipis di permukaan, aksen tetap 10% */
+    html[data-design="aurora"] .util-tool-card,html[data-design="aurora"] .util-card{background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 10%,var(--c30)),color-mix(in srgb,var(--acc2) 10%,var(--c30)))}
+    /* Cyber: sudut tegas, garis aksen, mono label */
+    html[data-design="cyber"] .util-tool-card,html[data-design="cyber"] .util-card,html[data-design="cyber"] .util-result-box{border-radius:8px;border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+    html[data-design="cyber"] .util-group-label{font-family:var(--font-mono,monospace);color:var(--acc)}
+    html[data-design="cyber"] .util-primary{border-radius:8px}
+    /* Retro: kertas hangat, radius sedang, border cokelat tipis */
+    html[data-design="retro"] .util-tool-card,html[data-design="retro"] .util-card,html[data-design="retro"] .util-result-box{border-radius:14px}
+    html[data-design="retro"] .util-hub-head h2,html[data-design="retro"] .util-screen-head h3{font-family:Georgia,'Times New Roman',serif}
+    /* Bento: tile besar, radius 24-28, gap lega */
+    html[data-design="bento"] .util-hub-grid{gap:14px}
+    html[data-design="bento"] .util-tool-card{border-radius:26px;min-height:132px}
+    html[data-design="bento"] .util-card{border-radius:26px}
+    /* Paper Sketch: garis pensil tidak rata */
+    html[data-design="sketch"] .util-tool-card,html[data-design="sketch"] .util-card,html[data-design="sketch"] .util-result-box,html[data-design="sketch"] .util-tab,html[data-design="sketch"] .util-back{border:1.5px solid var(--ink2,#64748B);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;box-shadow:2px 3px 0 rgba(15,23,42,.14)}
+    html[data-design="sketch"] .util-primary{border-radius:225px 15px 255px 15px/15px 255px 15px 225px}
+    /* Terminal: teks murni, tanpa kartu */
+    html[data-design="terminal"] .util-tool-card,html[data-design="terminal"] .util-card,html[data-design="terminal"] .util-result-box,html[data-design="terminal"] .util-result-card{background:transparent;border:1px solid #1f3d2a;box-shadow:none}
+    html[data-design="terminal"] .util-tool-ic{display:none}
+    html[data-design="terminal"] .util-hub-head h2::before{content:'$ '}
+    html[data-design="terminal"] .util-primary{background:#14532D;color:#86EFAC}
+    html[data-design="terminal"] .util-sticky{background:#050807;border-color:#1f3d2a;box-shadow:none}
+    html[data-design="terminal"] .util-drop{border-radius:0;border-color:#1f3d2a}
+    html[data-design="terminal"] .util-wrap,html[data-design="terminal"] .util-tool-card b,html[data-design="terminal"] .util-hub-head h2,html[data-design="terminal"] .util-screen-head h3{color:#86EFAC}
+    html[data-design="terminal"] .util-tool-card>span:not(.util-tool-ic):not(.util-tool-go),html[data-design="terminal"] .util-hub-head p,html[data-design="terminal"] .util-note,html[data-design="terminal"] .util-group-label{color:#4ADE80}
+    @media (prefers-reduced-motion: reduce){.util-hub .util-tool-card,.util-preview-stage,.util-result-card,.util-pdf-item{animation:none}}
 @media print{body *{visibility:hidden}.util-cv-preview,.util-cv-preview *{visibility:visible}.util-cv-preview{position:absolute;inset:0;box-shadow:none}}
 
     .project-card .pc-ic { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; color:#fff; background:linear-gradient(135deg,var(--acc,#2563EB),var(--acc2,#7C3AED)); }
@@ -5364,6 +5471,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg>
           <span>Wheel Spinner</span>
         </button>
+        <button id="navUtilHubBtn" type="button" class="nav-item m3-touch w-full min-h-[46px] px-3.5 rounded-full flex items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Semua Utilitas</span></button>
         <div class="nav-group-label" style="padding:8px 14px 2px">Foto &amp; Dokumen</div>
         <button id="navUtilBgBtn" type="button" class="nav-item m3-touch w-full min-h-[46px] px-3.5 rounded-full flex items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/><path d="M3 3l18 18" opacity=".55"/></svg>
@@ -5382,9 +5490,10 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
           <span>CV &amp; Surat</span>
         </button>
         <div class="nav-group-label" style="padding:8px 14px 2px">Hitung &amp; Konversi</div>
+        <button id="navUtilAgeBtn" type="button" class="nav-item m3-touch w-full min-h-[46px] px-3.5 rounded-full flex items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Hitung Umur</span></button>
         <button id="navUtilConvertBtn" type="button" class="nav-item m3-touch w-full min-h-[46px] px-3.5 rounded-full flex items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>
-          <span>Konverter &amp; Hitung Umur</span>
+          <span>Konverter</span>
         </button>
         </div>
       </div>
@@ -6726,170 +6835,162 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
     </div>
   </section>
 
-  <!-- HALAMAN UTILITAS: Kompres Foto, Foto PDF, CV & Surat, Konverter & Umur -->
+  <!-- HALAMAN UTILITAS: hub kategori + layar sendiri per alat -->
   <section id="view-util" class="hidden flex-1 overflow-y-auto px-4 py-4">
     <div class="util-wrap">
-      <div class="util-group-label">Foto &amp; Dokumen</div>
-      <div class="util-tabs" role="tablist" aria-label="Alat foto dan dokumen">
-        <button type="button" class="util-tab" data-util-tab="bgremove">Hapus Background</button>
-        <button type="button" class="util-tab" data-util-tab="compress">Kompres Foto</button>
-        <button type="button" class="util-tab" data-util-tab="photopdf">Foto jadi PDF</button>
-        <button type="button" class="util-tab" data-util-tab="cv">CV &amp; Surat</button>
-      </div>
-      <div id="utilNativeRow" hidden>
-        <div class="util-group-label">Aplikasi SanzzAI</div>
-        <div class="util-tabs">
-          <button type="button" class="util-tab" id="utilNativeDownloads">Unduhan</button>
-          <button type="button" class="util-tab" id="utilNativeStorage">Penyimpanan</button>
-          <button type="button" class="util-tab" id="utilNativeDiag">Kirim diagnostik</button>
+      <!-- HUB -->
+      <div class="util-hub" data-util-panel="hub">
+        <div class="util-hub-head"><h2>Utilitas</h2><p>Alat foto, dokumen, dan hitung. Semua diproses lokal di HP kamu.</p></div>
+        <div class="util-group-label">Foto</div>
+        <div class="util-hub-grid">
+          <button type="button" class="util-tool-card wide" data-util-open="bgremove"><span class="util-tool-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/><path d="M3 3l18 18" opacity=".55"/></svg></span><span><b>Hapus Background</b><br><span>Potong subjek, ganti latar, outline stiker</span></span><span class="util-tool-go">›</span></button>
+          <button type="button" class="util-tool-card" data-util-open="compress"><span class="util-tool-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></span><b>Kompres Foto</b><span>Kecilkan ukuran sampai target KB</span></button>
+          <button type="button" class="util-tool-card" data-util-open="photopdf"><span class="util-tool-ic"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg></span><b>Foto jadi PDF</b><span>Susun banyak foto jadi satu PDF</span></button>
         </div>
-        <p class="util-note" id="utilNativeStorageInfo"></p>
-      </div>
-      <div class="util-group-label">Hitung &amp; Konversi</div>
-      <div class="util-tabs" role="tablist" aria-label="Alat hitung dan konversi">
-        <button type="button" class="util-tab" data-util-tab="convert">Konverter &amp; Hitung Umur</button>
+        <div class="util-group-label">Dokumen</div>
+        <div class="util-hub-grid">
+          <button type="button" class="util-tool-card wide" data-util-open="cv"><span class="util-tool-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><span><b>CV &amp; Surat</b><br><span>CV pelajar, surat izin, surat lamaran</span></span><span class="util-tool-go">›</span></button>
+        </div>
+        <div class="util-group-label">Hitung &amp; Konversi</div>
+        <div class="util-hub-grid">
+          <button type="button" class="util-tool-card" data-util-open="convert"><span class="util-tool-ic"><svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg></span><b>Konverter</b><span>Panjang, berat, suhu, data, dll</span></button>
+          <button type="button" class="util-tool-card" data-util-open="age"><span class="util-tool-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>Hitung Umur</b><span>Umur persis + selisih tanggal</span></button>
+        </div>
+        <div id="utilNativeHub" hidden>
+          <div class="util-group-label">Aplikasi SanzzAI</div>
+          <div class="util-hub-grid">
+            <button type="button" class="util-tool-card" data-util-open="downloads"><span class="util-tool-ic"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg></span><b>Unduhan</b><span>File hasil unduhan SanzzAI</span></button>
+            <button type="button" class="util-tool-card" data-util-open="storage"><span class="util-tool-ic"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><b>Penyimpanan</b><span>Cache, diagnostik, log crash</span></button>
+          </div>
+        </div>
       </div>
 
-      <!-- HAPUS BACKGROUND: launcher ringan, editor di hapus-background/ -->
-      <div class="util-panel" data-util-panel="bgremove" hidden>
-        <h3>Hapus Background</h3>
-        <p class="util-note">Alat unggulan Premium Seimbang: AI segmentasi ISNet untuk background rame, pilih objek, kuas, ganti latar, outline stiker. Editornya membuka halaman khusus <b>hapus-background/</b> supaya SanzzAI utama tetap ringan; chat dan draft kamu tidak hilang.</p>
-        <p class="util-note">Pertama kali memakai, mesin AI diunduh sekali (±56 MB, disarankan WiFi) setelah kamu menyetujui di halaman editor. Foto diproses lokal di HP.</p>
-        <button type="button" class="util-primary" id="bgOpenBtn">Buka Hapus Background</button>
+      <!-- HAPUS BACKGROUND -->
+      <div class="util-screen" data-util-panel="bgremove" hidden>
+        <div class="util-screen-head"><button type="button" class="util-back" data-util-back>‹ Utilitas</button><h3>Hapus Background</h3></div>
+        <div class="util-card">
+          <p class="util-note">AI segmentasi lokal: potong subjek dari background rame, pilih objek, kuas, ganti latar, outline stiker. Chat dan draft kamu tidak hilang.</p>
+          <p class="util-note">Mode <b>Cepat</b> ringan untuk HP ini. Mode Seimbang/Detail memakai mesin premium (±56 MB, sekali unduh, disarankan WiFi). Foto tidak dikirim ke server.</p>
+          <button type="button" class="util-primary" id="bgOpenBtn">Buka editor Hapus Background</button>
+        </div>
       </div>
 
       <!-- KOMPRES FOTO -->
-      <div class="util-panel" data-util-panel="compress">
-        <h3>Kompres Foto</h3>
-        <p class="util-note">Foto diproses di HP kamu, tidak diunggah ke server.</p>
-        <label class="util-file-btn">Pilih foto<input id="utilCompressInput" type="file" accept="image/*" multiple hidden></label>
+      <div class="util-screen" data-util-panel="compress" hidden>
+        <div class="util-screen-head"><button type="button" class="util-back" data-util-back>‹ Utilitas</button><h3>Kompres Foto</h3></div>
+        <label class="util-drop"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Pilih foto<small>Bisa banyak sekaligus • diproses lokal</small><input id="utilCompressInput" type="file" accept="image/*" multiple hidden></label>
         <button type="button" class="util-mini-btn" id="utilCompressCamera" hidden>Ambil foto (kamera pintar)</button>
-        <div id="utilCompressPicked" class="util-pdf-list"></div>
-        <div class="util-row">
-          <label>Target ukuran
-            <select id="utilCompressTarget">
-              <option value="100">100 KB</option>
-              <option value="200" selected>200 KB</option>
-              <option value="500">500 KB</option>
-              <option value="1024">1 MB</option>
-              <option value="custom">Custom…</option>
-            </select>
-          </label>
-          <label id="utilCompressCustomWrap" hidden>Custom (KB)<input id="utilCompressCustom" type="number" min="10" max="10240" value="300" inputmode="numeric"></label>
-          <label>Format
-            <select id="utilCompressFormat">
-              <option value="image/jpeg" selected>JPG</option>
-              <option value="image/webp">WebP</option>
-              <option value="image/png">PNG</option>
-            </select>
-          </label>
+        <div id="utilCompressEmpty" class="util-empty">Belum ada foto. Foto yang kamu pilih langsung tampil sebagai preview besar di sini.</div>
+        <div id="utilCompressPicked"></div>
+        <div class="util-card"><h4>Pengaturan hasil</h4>
+          <div class="util-row">
+            <label>Target ukuran<select id="utilCompressTarget"><option value="100">100 KB</option><option value="200" selected>200 KB</option><option value="500">500 KB</option><option value="1024">1 MB</option><option value="custom">Custom…</option></select></label>
+            <label id="utilCompressCustomWrap" hidden>Custom (KB)<input id="utilCompressCustom" type="number" min="10" max="10240" value="300" inputmode="numeric"></label>
+            <label>Format<select id="utilCompressFormat"><option value="image/jpeg" selected>JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select></label>
+          </div>
+          <div class="util-row">
+            <label>Kualitas awal <span id="utilCompressQLabel">82%</span><input id="utilCompressQuality" type="range" min="30" max="95" value="82"></label>
+            <label>Dimensi maks (px)<select id="utilCompressMaxDim"><option value="0">Asli</option><option value="2560">2560</option><option value="1920" selected>1920</option><option value="1280">1280</option><option value="800">800</option></select></label>
+          </div>
         </div>
-        <div class="util-row">
-          <label>Kualitas awal <span id="utilCompressQLabel">82%</span>
-            <input id="utilCompressQuality" type="range" min="30" max="95" value="82">
-          </label>
-          <label>Dimensi maks (px)
-            <select id="utilCompressMaxDim">
-              <option value="0">Asli</option>
-              <option value="2560">2560</option>
-              <option value="1920" selected>1920</option>
-              <option value="1280">1280</option>
-              <option value="800">800</option>
-            </select>
-          </label>
-        </div>
-        <button type="button" class="util-primary" id="utilCompressBtn">Kompres sekarang</button>
         <div id="utilCompressResults" class="util-results"></div>
+        <div class="util-sticky"><button type="button" class="util-primary" id="utilCompressBtn">Kompres sekarang</button></div>
       </div>
 
       <!-- FOTO JADI PDF -->
-      <div class="util-panel" data-util-panel="photopdf" hidden>
-        <h3>Foto jadi PDF</h3>
-        <p class="util-note">PDF dibuat lokal di HP kamu. Urutkan foto dengan tombol naik/turun.</p>
-        <label class="util-file-btn">Pilih foto<input id="utilPdfInput" type="file" accept="image/*" multiple hidden></label>
-        <div id="utilPdfList" class="util-pdf-list"></div>
-        <div class="util-row">
-          <label>Halaman
-            <select id="utilPdfPage"><option value="a4" selected>A4</option><option value="letter">Letter</option></select>
-          </label>
-          <label>Orientasi
-            <select id="utilPdfOrient"><option value="auto" selected>Otomatis</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
-          </label>
-          <label>Mode
-            <select id="utilPdfFit"><option value="fit" selected>Muat (utuh)</option><option value="fill">Penuh (potong)</option></select>
-          </label>
+      <div class="util-screen" data-util-panel="photopdf" hidden>
+        <div class="util-screen-head"><button type="button" class="util-back" data-util-back>‹ Utilitas</button><h3>Foto jadi PDF</h3></div>
+        <label class="util-drop"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Pilih foto<small>Urutan foto = urutan halaman</small><input id="utilPdfInput" type="file" accept="image/*" multiple hidden></label>
+        <div id="utilPdfEmpty" class="util-empty">Belum ada foto. Thumbnail halaman akan tampil di sini, bisa diurutkan dan dihapus.</div>
+        <div id="utilPdfPagePreview" hidden><div class="util-group-label">Preview halaman pertama</div><div class="util-page-preview"><img id="utilPdfPageImg" alt="Preview halaman PDF"></div></div>
+        <div id="utilPdfList" class="util-pdf-grid"></div>
+        <div class="util-card"><h4>Pengaturan PDF</h4>
+          <div class="util-row">
+            <label>Halaman<select id="utilPdfPage"><option value="a4" selected>A4</option><option value="letter">Letter</option></select></label>
+            <label>Orientasi<select id="utilPdfOrient"><option value="auto" selected>Otomatis</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+            <label>Mode<select id="utilPdfFit"><option value="fit" selected>Muat (utuh)</option><option value="fill">Penuh (potong)</option></select></label>
+          </div>
+          <div class="util-row">
+            <label>Margin (mm)<input id="utilPdfMargin" type="number" min="0" max="40" value="10" inputmode="numeric"></label>
+            <label>Kualitas <span id="utilPdfQLabel">82%</span><input id="utilPdfQuality" type="range" min="40" max="95" value="82"></label>
+            <label>Nama file<input id="utilPdfName" type="text" value="foto-sanzzai" maxlength="60"></label>
+          </div>
         </div>
-        <div class="util-row">
-          <label>Margin (mm)<input id="utilPdfMargin" type="number" min="0" max="40" value="10" inputmode="numeric"></label>
-          <label>Kualitas <span id="utilPdfQLabel">82%</span><input id="utilPdfQuality" type="range" min="40" max="95" value="82"></label>
-          <label>Nama file<input id="utilPdfName" type="text" value="foto-sanzzai" maxlength="60"></label>
-        </div>
-        <button type="button" class="util-primary" id="utilPdfBtn">Buat PDF</button>
         <div id="utilPdfResult" class="util-results"></div>
+        <div class="util-sticky"><button type="button" class="util-primary" id="utilPdfBtn">Buat PDF</button></div>
       </div>
 
       <!-- CV & SURAT -->
-      <div class="util-panel" data-util-panel="cv" hidden>
-        <h3>Pembuat CV &amp; Surat</h3>
-        <p class="util-note">Draft tersimpan lokal di HP kamu. Isi dengan datamu sendiri.</p>
-        <div class="util-row">
-          <label>Template
-            <select id="utilCvTemplate">
-              <option value="cv" selected>CV Pelajar</option>
-              <option value="izin">Surat Izin Sekolah</option>
-              <option value="lamaran">Surat Lamaran</option>
-            </select>
-          </label>
-          <label>Foto CV (opsional)<input id="utilCvPhoto" type="file" accept="image/*"></label>
+      <div class="util-screen" data-util-panel="cv" hidden>
+        <div class="util-screen-head"><button type="button" class="util-back" data-util-back>‹ Utilitas</button><h3>CV &amp; Surat</h3></div>
+        <div class="util-card"><h4>Template &amp; foto</h4>
+          <div class="util-row">
+            <label>Template<select id="utilCvTemplate"><option value="cv" selected>CV Pelajar</option><option value="izin">Surat Izin Sekolah</option><option value="lamaran">Surat Lamaran</option></select></label>
+            <label>Foto CV (opsional)<input id="utilCvPhoto" type="file" accept="image/*"></label>
+          </div>
+          <p class="util-note">Draft tersimpan lokal di HP kamu. Preview dokumen di bawah berubah langsung saat kamu mengetik.</p>
         </div>
-        <div id="utilCvForm" class="util-cv-form"></div>
+        <div class="util-card"><h4>Isi dokumen</h4><div id="utilCvForm" class="util-cv-form"></div></div>
+        <div class="util-group-label">Preview dokumen</div>
         <div class="util-cv-preview" id="utilCvPreview" aria-label="Pratinjau dokumen"></div>
-        <div class="util-row">
-          <button type="button" class="util-primary" id="utilCvPdfBtn">Unduh PDF</button>
-          <button type="button" class="util-secondary" id="utilCvPrintBtn">Cetak</button>
+        <div class="util-sticky"><button type="button" class="util-primary" id="utilCvPdfBtn">Unduh PDF</button><button type="button" class="util-secondary" id="utilCvPrintBtn">Cetak</button></div>
+      </div>
+
+      <!-- KONVERTER -->
+      <div class="util-screen" data-util-panel="convert" hidden>
+        <div class="util-screen-head"><button type="button" class="util-back" data-util-back>‹ Utilitas</button><h3>Konverter</h3></div>
+        <div class="util-card">
+          <div class="util-row">
+            <label>Kategori<select id="utilConvCat"><option value="length">Panjang</option><option value="weight">Berat</option><option value="temp">Suhu</option><option value="data">Data</option><option value="speed">Kecepatan</option><option value="area">Luas</option><option value="volume">Volume</option><option value="time">Waktu</option></select></label>
+            <label>Nilai<input id="utilConvValue" type="number" step="any" value="1" inputmode="decimal"></label>
+          </div>
+          <div class="util-row util-conv-row">
+            <label>Dari<select id="utilConvFrom"></select></label>
+            <button type="button" class="util-swap" id="utilConvSwap" aria-label="Tukar satuan">⇄</button>
+            <label>Ke<select id="utilConvTo"></select></label>
+          </div>
+        </div>
+        <div id="utilConvResult" class="util-result-box" aria-live="polite"></div>
+      </div>
+
+      <!-- HITUNG UMUR -->
+      <div class="util-screen" data-util-panel="age" hidden>
+        <div class="util-screen-head"><button type="button" class="util-back" data-util-back>‹ Utilitas</button><h3>Hitung Umur</h3></div>
+        <div class="util-card"><h4>Umur persis</h4>
+          <div class="util-row">
+            <label>Tanggal lahir<input id="utilBirthDate" type="date"></label>
+            <label>Sampai tanggal<input id="utilAgeTarget" type="date"></label>
+          </div>
+          <button type="button" class="util-primary" id="utilAgeBtn">Hitung umur</button>
+        </div>
+        <div id="utilAgeResult" class="util-result-box" aria-live="polite"></div>
+        <div class="util-card"><h4>Selisih tanggal &amp; countdown</h4>
+          <div class="util-row">
+            <label>Tanggal awal<input id="utilDiffFrom" type="date"></label>
+            <label>Tanggal tujuan<input id="utilDiffTo" type="date"></label>
+          </div>
+          <button type="button" class="util-primary" id="utilDiffBtn">Hitung selisih</button>
+        </div>
+        <div id="utilDiffResult" class="util-result-box" aria-live="polite"></div>
+      </div>
+
+      <!-- UNDUHAN (APK) -->
+      <div class="util-screen" data-util-panel="downloads" hidden>
+        <div class="util-screen-head"><button type="button" class="util-back" data-util-back>‹ Utilitas</button><h3>Unduhan</h3></div>
+        <div class="util-card">
+          <p class="util-note">File yang diunduh dari SanzzAI tersimpan di folder Download/SanzzAI dan Pictures/SanzzAI.</p>
+          <button type="button" class="util-primary" id="utilNativeDownloads">Buka manajer unduhan</button>
         </div>
       </div>
 
-      <!-- KONVERTER + UMUR -->
-      <div class="util-panel" data-util-panel="convert" hidden>
-        <h3>Hitung Umur</h3>
-        <div class="util-row">
-          <label>Tanggal lahir<input id="utilBirthDate" type="date"></label>
-          <label>Sampai tanggal<input id="utilAgeTarget" type="date"></label>
+      <!-- PENYIMPINAN (APK) -->
+      <div class="util-screen" data-util-panel="storage" hidden>
+        <div class="util-screen-head"><button type="button" class="util-back" data-util-back>‹ Utilitas</button><h3>Penyimpanan</h3></div>
+        <div class="util-card">
+          <p class="util-note" id="utilNativeStorageInfo">Ketuk periksa untuk melihat ukuran cache, WebView, file aplikasi, dan unduhan. Bersihkan cache tidak menghapus chat/API key.</p>
+          <button type="button" class="util-primary" id="utilNativeStorage">Periksa penyimpanan</button>
+          <button type="button" class="util-secondary" id="utilNativeDiag">Kirim diagnostik</button>
         </div>
-        <button type="button" class="util-primary" id="utilAgeBtn">Hitung umur</button>
-        <div id="utilAgeResult" class="util-result-box" aria-live="polite"></div>
-
-        <h3>Konverter Satuan</h3>
-        <div class="util-row">
-          <label>Kategori
-            <select id="utilConvCat">
-              <option value="length">Panjang</option>
-              <option value="weight">Berat</option>
-              <option value="temp">Suhu</option>
-              <option value="data">Data</option>
-              <option value="speed">Kecepatan</option>
-              <option value="area">Luas</option>
-              <option value="volume">Volume</option>
-              <option value="time">Waktu</option>
-            </select>
-          </label>
-          <label>Nilai<input id="utilConvValue" type="number" step="any" value="1" inputmode="decimal"></label>
-        </div>
-        <div class="util-row">
-          <label>Dari<select id="utilConvFrom"></select></label>
-          <button type="button" class="util-swap" id="utilConvSwap" aria-label="Tukar satuan">⇄</button>
-          <label>Ke<select id="utilConvTo"></select></label>
-        </div>
-        <div id="utilConvResult" class="util-result-box" aria-live="polite"></div>
-
-        <h3>Selisih Tanggal &amp; Countdown</h3>
-        <div class="util-row">
-          <label>Tanggal awal<input id="utilDiffFrom" type="date"></label>
-          <label>Tanggal tujuan<input id="utilDiffTo" type="date"></label>
-        </div>
-        <button type="button" class="util-primary" id="utilDiffBtn">Hitung selisih</button>
-        <div id="utilDiffResult" class="util-result-box" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -7383,7 +7484,9 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         'view-util-compress': { view: document.getElementById('view-util'), nav: document.getElementById('navUtilCompressBtn'), title: 'Kompres Foto', sub: 'Utilitas • Foto & Dokumen', utilPanel: 'compress' },
         'view-util-photopdf': { view: document.getElementById('view-util'), nav: document.getElementById('navUtilPdfBtn'), title: 'Foto jadi PDF', sub: 'Utilitas • Foto & Dokumen', utilPanel: 'photopdf' },
         'view-util-cv': { view: document.getElementById('view-util'), nav: document.getElementById('navUtilCvBtn'), title: 'CV & Surat', sub: 'Utilitas • Foto & Dokumen', utilPanel: 'cv' },
-        'view-util-convert': { view: document.getElementById('view-util'), nav: document.getElementById('navUtilConvertBtn'), title: 'Konverter & Hitung Umur', sub: 'Utilitas • Hitung & Konversi', utilPanel: 'convert' }
+        'view-util-convert': { view: document.getElementById('view-util'), nav: document.getElementById('navUtilConvertBtn'), title: 'Konverter', sub: 'Utilitas • Hitung & Konversi', utilPanel: 'convert' },
+        'view-util-age': { view: document.getElementById('view-util'), nav: document.getElementById('navUtilAgeBtn'), title: 'Hitung Umur', sub: 'Utilitas • Hitung & Konversi', utilPanel: 'age' },
+        'view-util-hub': { view: document.getElementById('view-util'), nav: document.getElementById('navUtilHubBtn'), title: 'Utilitas', sub: 'Alat lokal', utilPanel: 'hub' }
       };
 
 
@@ -14970,15 +15073,17 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
       let utilInited = false;
       function utilShowPanel(key) {
         document.querySelectorAll('[data-util-panel]').forEach((p) => { p.hidden = p.dataset.utilPanel !== key; });
-        document.querySelectorAll('[data-util-tab]').forEach((t) => t.classList.toggle('is-on', t.dataset.utilTab === key));
+        const v = document.getElementById('view-util');
+        if (v) v.scrollTop = 0;
       }
       function initUtilTools() {
         if (utilInited) return;
         utilInited = true;
         const $ = (id) => document.getElementById(id);
-        document.querySelectorAll('[data-util-tab]').forEach((t) => t.addEventListener('click', () => utilShowPanel(t.dataset.utilTab)));
+        document.querySelectorAll('[data-util-open]').forEach((t) => t.addEventListener('click', () => utilShowPanel(t.dataset.utilOpen)));
+        document.querySelectorAll('[data-util-back]').forEach((t) => t.addEventListener('click', () => utilShowPanel('hub')));
         if (window.SanzzNative && SanzzNative.openDownloads) {
-          $('utilNativeRow').hidden = false;
+          $('utilNativeHub').hidden = false;
           $('utilNativeDownloads').addEventListener('click', () => SanzzNative.openDownloads());
           $('utilNativeDiag').addEventListener('click', () => SanzzNative.exportDiagnostics());
           $('utilNativeStorage').addEventListener('click', () => {
@@ -14998,19 +15103,29 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         let compressFiles = [];
         const renderCompressPicked = () => {
           const box = $('utilCompressPicked');
+          const empty = $('utilCompressEmpty');
+          if (empty) empty.hidden = compressFiles.length > 0;
           box.innerHTML = '';
           compressFiles.forEach((item, i) => {
-            const row = document.createElement('div');
-            row.className = 'util-pdf-item';
-            row.innerHTML = '<img alt=""><div class="up-meta"><b></b><span></span></div>';
-            row.querySelector('img').src = item.url;
-            row.querySelector('b').textContent = item.file.name;
-            row.querySelector('span').textContent = utilFmtBytes(item.file.size);
+            const stage = document.createElement('div');
+            stage.className = 'util-preview-stage';
+            stage.innerHTML = '<img alt="Preview foto"><div class="util-preview-meta"><b></b><span class="util-chip"></span><span class="util-chip"></span></div>';
+            const im = stage.querySelector('img');
+            im.src = item.url;
+            stage.querySelector('b').textContent = item.file.name;
+            const chips = stage.querySelectorAll('.util-chip');
+            chips[0].textContent = utilFmtBytes(item.file.size);
+            chips[1].textContent = 'memuat dimensi…';
+            im.addEventListener('load', () => { chips[1].textContent = im.naturalWidth + ' × ' + im.naturalHeight + ' px'; });
+            const ops = document.createElement('div');
+            ops.className = 'util-result-actions';
+            ops.style.padding = '0 12px 12px';
             const del = document.createElement('button');
-            del.type = 'button'; del.className = 'util-mini-btn'; del.textContent = 'Hapus';
+            del.type = 'button'; del.className = 'util-mini-btn'; del.textContent = 'Hapus foto ini';
             del.addEventListener('click', () => { URL.revokeObjectURL(item.url); compressFiles.splice(i, 1); renderCompressPicked(); });
-            row.appendChild(del);
-            box.appendChild(row);
+            ops.appendChild(del);
+            stage.appendChild(ops);
+            box.appendChild(stage);
           });
         };
         window.__sanzzAddCompressFile = (file) => {
@@ -15082,7 +15197,8 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
               const sh = document.createElement('button');
               sh.type = 'button'; sh.className = 'util-mini-btn'; sh.textContent = 'Bagikan';
               sh.addEventListener('click', () => utilShareOrDownload(blob, name));
-              card.appendChild(dl); card.appendChild(sh);
+              const acts = document.createElement('div'); acts.className = 'util-result-actions';
+              acts.appendChild(dl); acts.appendChild(sh); card.appendChild(acts);
               box.appendChild(card);
               setTimeout(() => URL.revokeObjectURL(url), 120000);
             } catch (err) { showSnackbar(err.message || 'Gagal mengompres foto'); }
@@ -15093,18 +15209,24 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         let pdfFiles = [];
         const renderPdfList = () => {
           const list = $('utilPdfList');
+          const empty = $('utilPdfEmpty');
+          if (empty) empty.hidden = pdfFiles.length > 0;
+          const pp = $('utilPdfPagePreview');
+          if (pp) { pp.hidden = !pdfFiles.length; if (pdfFiles.length) $('utilPdfPageImg').src = pdfFiles[0].url; }
           list.innerHTML = '';
           pdfFiles.forEach((item, i) => {
             const row = document.createElement('div');
             row.className = 'util-pdf-item';
-            row.innerHTML = '<img alt=""><div class="up-meta"><b></b><span></span></div>';
+            row.innerHTML = '<img alt="Preview halaman"><div class="up-meta"><b></b><span></span></div>';
             row.querySelector('img').src = item.url;
-            row.querySelector('b').textContent = (i + 1) + '. ' + item.file.name;
-            row.querySelector('span').textContent = utilFmtBytes(item.file.size);
-            const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'util-mini-btn'; b.textContent = label; b.addEventListener('click', fn); return b; };
-            row.appendChild(mk('↑', () => { if (i > 0) { [pdfFiles[i - 1], pdfFiles[i]] = [pdfFiles[i], pdfFiles[i - 1]]; renderPdfList(); } }));
-            row.appendChild(mk('↓', () => { if (i < pdfFiles.length - 1) { [pdfFiles[i + 1], pdfFiles[i]] = [pdfFiles[i], pdfFiles[i + 1]]; renderPdfList(); } }));
-            row.appendChild(mk('Hapus', () => { URL.revokeObjectURL(item.url); pdfFiles.splice(i, 1); renderPdfList(); }));
+            row.querySelector('b').textContent = 'Halaman ' + (i + 1);
+            row.querySelector('span').textContent = item.file.name + ' • ' + utilFmtBytes(item.file.size);
+            const ops = document.createElement('div'); ops.className = 'util-pdf-ops';
+            const mk = (label, fn, aria) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); return b; };
+            ops.appendChild(mk('↑', () => { if (i > 0) { [pdfFiles[i - 1], pdfFiles[i]] = [pdfFiles[i], pdfFiles[i - 1]]; renderPdfList(); } }, 'Naikkan halaman'));
+            ops.appendChild(mk('↓', () => { if (i < pdfFiles.length - 1) { [pdfFiles[i + 1], pdfFiles[i]] = [pdfFiles[i], pdfFiles[i + 1]]; renderPdfList(); } }, 'Turunkan halaman'));
+            ops.appendChild(mk('✕', () => { URL.revokeObjectURL(item.url); pdfFiles.splice(i, 1); renderPdfList(); }, 'Hapus halaman'));
+            row.appendChild(ops);
             list.appendChild(row);
           });
         };
@@ -15153,7 +15275,8 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
           dl.addEventListener('click', () => utilDownload(pdf, name));
           const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'util-mini-btn'; sh.textContent = 'Bagikan';
           sh.addEventListener('click', () => utilShareOrDownload(pdf, name));
-          card.appendChild(dl); card.appendChild(sh);
+          const acts = document.createElement('div'); acts.className = 'util-result-actions';
+          acts.appendChild(dl); acts.appendChild(sh); card.appendChild(acts);
           box.appendChild(card);
           utilDownload(pdf, name);
         });
@@ -15341,7 +15464,7 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
           ov.setAttribute('aria-label', 'Hapus Background');
           ov.style.cssText = 'position:fixed;inset:0;z-index:90;background:var(--c60,#0D1016);display:flex;flex-direction:column';
           ov.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:10px 14px">'
-            + '<b style="flex:1;font-size:15px">Hapus Background</b>'
+            + '<b style="flex:1;font-size:16px;letter-spacing:-.02em">Hapus Background</b>'
             + '<button type="button" id="bgOverlayClose" class="util-mini-btn">Tutup</button></div>'
             + '<div id="bgFallback" style="flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center">'
             + '<b style="font-size:17px">Editornya belum bisa dimuat di dalam aplikasi</b>'
@@ -15376,6 +15499,8 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         frame.src = 'hapus-background/?embed=1&dark=' + dark + (accent ? '&accent=' + encodeURIComponent(accent) : '');
         ov.style.display = 'flex';
       }
+      const bgOpenBtnEl = document.getElementById('bgOpenBtn');
+      if (bgOpenBtnEl && !bgOpenBtnEl._wired) { bgOpenBtnEl._wired = true; bgOpenBtnEl.addEventListener('click', openBgRemove); }
       function closeBgRemove() {
         clearTimeout(window.__bgReadyTimer);
         const ov = document.getElementById('bgOverlay');
