@@ -79,13 +79,36 @@
   });
 
   // Unduh file (anchor dengan atribut download: blob: atau data:)
+  // Simpan blob ke native bertahap (256KB/chunk) agar file besar tidak OOM.
+  window.__sanzzNativeSaveBlob = function (blob, name) {
+    if (!N.saveBegin) { return toDataURL(blob).then(function (u) { N.save(u, name); }); }
+    var id = N.saveBegin(name || '', blob.type || '');
+    if (!id) return Promise.reject(new Error('saveBegin gagal'));
+    var CH = 262144, off = 0;
+    return new Promise(function (resolve, reject) {
+      (function step() {
+        if (off >= blob.size) { N.saveEnd(id); resolve(); return; }
+        var part = blob.slice(off, off + CH); off += CH;
+        var fr = new FileReader();
+        fr.onload = function () {
+          var str = String(fr.result);
+          if (!N.saveChunk(id, str.substring(str.indexOf(',') + 1))) {
+            try { N.saveAbort(id); } catch (e) {}
+            reject(new Error('saveChunk gagal')); return;
+          }
+          step();
+        };
+        fr.onerror = function () { try { N.saveAbort(id); } catch (e) {} reject(fr.error); };
+        fr.readAsDataURL(part);
+      })();
+    });
+  };
   function nativeDownload(a) {
     var href = a.href || '', name = a.getAttribute('download') || '';
-    if (href.indexOf('data:') === 0 && href.indexOf(';base64,') > 0) { N.save(href, name); return true; }
     if (href.indexOf('blob:') === 0 || href.indexOf('data:') === 0) {
-      fetch(href).then(function (r) { return r.blob(); }).then(toDataURL)
-        .then(function (u) { N.save(u, name); })
-        .catch(function () { try { N.save('', name); } catch (e) {} });
+      fetch(href).then(function (r) { return r.blob(); })
+        .then(function (b) { return window.__sanzzNativeSaveBlob(b, name); })
+        .catch(function () { try { N.save(href, name); } catch (e) {} });
       return true;
     }
     return false;
@@ -4948,6 +4971,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
       <input id="pinLockInput" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••" class="pin-input" aria-label="PIN" />
       <p id="pinLockError"></p>
       <button id="pinLockBtn" type="button" class="pin-btn pin-btn-primary">Buka</button>
+      <button id="pinBioBtn" type="button" class="pin-btn" hidden>Pakai sidik jari / wajah</button>
       <p class="pin-forgot">PIN hanya mengunci tampilan; data tetap di perangkat ini. Lupa PIN tidak bisa direset tanpa menghapus data aplikasi (termasuk histori).</p>
     </div>
   </div>
@@ -6712,6 +6736,15 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <button type="button" class="util-tab" data-util-tab="photopdf">Foto jadi PDF</button>
         <button type="button" class="util-tab" data-util-tab="cv">CV &amp; Surat</button>
       </div>
+      <div id="utilNativeRow" hidden>
+        <div class="util-group-label">Aplikasi SanzzAI</div>
+        <div class="util-tabs">
+          <button type="button" class="util-tab" id="utilNativeDownloads">Unduhan</button>
+          <button type="button" class="util-tab" id="utilNativeStorage">Penyimpanan</button>
+          <button type="button" class="util-tab" id="utilNativeDiag">Kirim diagnostik</button>
+        </div>
+        <p class="util-note" id="utilNativeStorageInfo"></p>
+      </div>
       <div class="util-group-label">Hitung &amp; Konversi</div>
       <div class="util-tabs" role="tablist" aria-label="Alat hitung dan konversi">
         <button type="button" class="util-tab" data-util-tab="convert">Konverter &amp; Hitung Umur</button>
@@ -6730,6 +6763,8 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <h3>Kompres Foto</h3>
         <p class="util-note">Foto diproses di HP kamu, tidak diunggah ke server.</p>
         <label class="util-file-btn">Pilih foto<input id="utilCompressInput" type="file" accept="image/*" multiple hidden></label>
+        <button type="button" class="util-mini-btn" id="utilCompressCamera" hidden>Ambil foto (kamera pintar)</button>
+        <div id="utilCompressPicked" class="util-pdf-list"></div>
         <div class="util-row">
           <label>Target ukuran
             <select id="utilCompressTarget">
@@ -14718,6 +14753,9 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         if (job && session.id !== activeSessionId && status !== 'cancelled') {
           const what = job.kind === 'agent' ? 'Tugas agent' : job.kind === 'foto' ? 'Foto' : 'Jawaban';
           showSnackbar(what + ' selesai di sesi "' + (session.title || job.title) + '" — hasil tersimpan di sana');
+          if (window.SanzzNative && SanzzNative.notifyDone) {
+            SanzzNative.notifyDone(what + ' selesai', 'Sesi "' + (session.title || job.title) + '" sudah beres.');
+          }
         }
       }
       function bgJobCancel(sessionId) {
@@ -14815,6 +14853,12 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
       // =========================================================
       const utilFmtBytes = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(2).replace('.', ',') + ' MB';
       function utilDownload(blob, name) {
+        if (window.SanzzNative && window.__sanzzNativeSaveBlob) {
+          window.__sanzzNativeSaveBlob(blob, name)
+            .then(() => { if (SanzzNative.notifyDone) SanzzNative.notifyDone('Unduhan selesai', name); })
+            .catch(() => showSnackbar('Gagal menyimpan ' + name));
+          return;
+        }
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = name;
@@ -14933,12 +14977,65 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         utilInited = true;
         const $ = (id) => document.getElementById(id);
         document.querySelectorAll('[data-util-tab]').forEach((t) => t.addEventListener('click', () => utilShowPanel(t.dataset.utilTab)));
+        if (window.SanzzNative && SanzzNative.openDownloads) {
+          $('utilNativeRow').hidden = false;
+          $('utilNativeDownloads').addEventListener('click', () => SanzzNative.openDownloads());
+          $('utilNativeDiag').addEventListener('click', () => SanzzNative.exportDiagnostics());
+          $('utilNativeStorage').addEventListener('click', () => {
+            try {
+              const info = JSON.parse(SanzzNative.storageInfo() || '{}');
+              $('utilNativeStorageInfo').textContent =
+                'Cache ' + utilFmtBytes(info.cacheBytes || 0) +
+                ' • WebView ' + utilFmtBytes(info.webViewBytes || 0) +
+                ' • File app ' + utilFmtBytes(info.filesBytes || 0) +
+                ' • Unduhan SanzzAI ' + utilFmtBytes(info.downloadsBytes || 0) +
+                '. Bersihkan cache tidak menghapus chat/API key.';
+            } catch (e) { showSnackbar('Info penyimpanan tidak tersedia'); }
+          });
+        }
 
         // ===== KOMPRES FOTO =====
+        let compressFiles = [];
+        const renderCompressPicked = () => {
+          const box = $('utilCompressPicked');
+          box.innerHTML = '';
+          compressFiles.forEach((item, i) => {
+            const row = document.createElement('div');
+            row.className = 'util-pdf-item';
+            row.innerHTML = '<img alt=""><div class="up-meta"><b></b><span></span></div>';
+            row.querySelector('img').src = item.url;
+            row.querySelector('b').textContent = item.file.name;
+            row.querySelector('span').textContent = utilFmtBytes(item.file.size);
+            const del = document.createElement('button');
+            del.type = 'button'; del.className = 'util-mini-btn'; del.textContent = 'Hapus';
+            del.addEventListener('click', () => { URL.revokeObjectURL(item.url); compressFiles.splice(i, 1); renderCompressPicked(); });
+            row.appendChild(del);
+            box.appendChild(row);
+          });
+        };
+        window.__sanzzAddCompressFile = (file) => {
+          compressFiles.push({ file, url: URL.createObjectURL(file) });
+          renderCompressPicked();
+          showSnackbar('Foto masuk: ' + file.name);
+        };
+        $('utilCompressInput').addEventListener('change', (e) => {
+          [...e.target.files].forEach((file) => compressFiles.push({ file, url: URL.createObjectURL(file) }));
+          e.target.value = ''; // reset: foto yang sama bisa dipilih lagi
+          renderCompressPicked();
+          if (compressFiles.length) showSnackbar(compressFiles.length + ' foto siap dikompres');
+        });
+        if (window.SanzzNative && SanzzNative.openSmartCamera) {
+          const camBtn = $('utilCompressCamera');
+          camBtn.hidden = false;
+          camBtn.addEventListener('click', () => {
+            window.__sanzzCameraTarget = 'compress';
+            SanzzNative.openSmartCamera();
+          });
+        }
         $('utilCompressTarget').addEventListener('change', (e) => { $('utilCompressCustomWrap').hidden = e.target.value !== 'custom'; });
         $('utilCompressQuality').addEventListener('input', (e) => { $('utilCompressQLabel').textContent = e.target.value + '%'; });
         $('utilCompressBtn').addEventListener('click', async () => {
-          const files = [...($('utilCompressInput').files || [])];
+          const files = compressFiles.map((x) => x.file);
           const box = $('utilCompressResults');
           if (!files.length) { showSnackbar('Pilih foto dulu yaa'); return; }
           const targetKB = $('utilCompressTarget').value === 'custom'
@@ -15013,6 +15110,7 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         };
         $('utilPdfInput').addEventListener('change', (e) => {
           [...e.target.files].forEach((file) => pdfFiles.push({ file, url: URL.createObjectURL(file) }));
+          e.target.value = '';
           renderPdfList();
         });
         $('utilPdfQuality').addEventListener('input', (e) => { $('utilPdfQLabel').textContent = e.target.value + '%'; });
@@ -17976,5 +18074,90 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       </div>
     </div>
   </div>
+
+  <script>
+  /* Integrasi APK native: performa adaptif, tombol kembali, share masuk,
+     kamera pintar, biometrik. Di browser biasa semua ini diam saja. */
+  (function () {
+    var N = window.SanzzNative;
+    // Performa adaptif Hot 10 Play / RAM kecil
+    try {
+      if (N && N.deviceInfo) {
+        var info = JSON.parse(N.deviceInfo() || '{}');
+        if (info.lowRam) document.documentElement.classList.add('app-perf');
+      }
+    } catch (e) {}
+    // Tombol kembali: tutup overlay teratas dulu
+    window.__sanzzBack = function () {
+      var bg = document.getElementById('bgOverlay');
+      if (bg && !bg.hidden && bg.classList.contains('open')) {
+        var close = document.getElementById('bgClose');
+        if (close) { close.click(); return true; }
+      }
+      var sheets = document.querySelectorAll('.sheet.open, .overlay.open, [data-sheet].open');
+      if (sheets.length) {
+        var top = sheets[sheets.length - 1];
+        var btn = top.querySelector('[data-close], .sheet-close, .close-btn');
+        if (btn) { btn.click(); return true; }
+        top.classList.remove('open');
+        return true;
+      }
+      return false;
+    };
+    // Share teks dari aplikasi lain
+    function consumeSharedText() {
+      try {
+        var text = localStorage.getItem('sanzzai_shared_text');
+        if (!text) return;
+        localStorage.removeItem('sanzzai_shared_text');
+        var ta = document.querySelector('textarea');
+        if (ta) {
+          ta.value = text;
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+          ta.focus();
+        }
+      } catch (e) {}
+    }
+    // Share gambar / hasil kamera pintar
+    function consumeSharedImage() {
+      try {
+        if (!N || !N.sharedImage) return;
+        var dataUrl = N.sharedImage();
+        if (!dataUrl) return;
+        fetch(dataUrl).then(function (r) { return r.blob(); }).then(function (blob) {
+          var file = new File([blob], 'foto-sanzzai.jpg', { type: blob.type || 'image/jpeg' });
+          if (window.__sanzzCameraTarget === 'compress' && window.__sanzzAddCompressFile) {
+            window.__sanzzCameraTarget = null;
+            window.__sanzzAddCompressFile(file);
+            return;
+          }
+          var input = document.getElementById('photoInput');
+          if (input && window.DataTransfer) {
+            var dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    document.addEventListener('sanzzai-shared', consumeSharedText);
+    document.addEventListener('sanzzai-shared-image', consumeSharedImage);
+    window.addEventListener('load', function () { consumeSharedText(); consumeSharedImage(); });
+    // Biometrik sebagai alternatif PIN (opsional, PIN tetap jalan)
+    var bioBtn = document.getElementById('pinBioBtn');
+    if (bioBtn && N && N.biometricAvailable && N.biometricAvailable()
+        && localStorage.getItem('sanzzai_biometric_off') !== '1') {
+      bioBtn.hidden = false;
+      bioBtn.addEventListener('click', function () { N.biometricUnlock('pin'); });
+    }
+    window.__sanzzBiometric = function (id, ok) {
+      if (id === 'pin' && ok) {
+        var lock = document.getElementById('pinLock');
+        if (lock) lock.classList.add('hidden');
+      }
+    };
+  })();
+  </script>
 </body>
 </html>
