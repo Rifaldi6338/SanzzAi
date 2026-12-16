@@ -8,147 +8,191 @@
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <style>
-:root{--acc:#2563EB;--acc2:#7C3AED;--acc-soft:color-mix(in srgb,var(--acc) 13%,#ffffff);--sel-bg:var(--acc-soft);--c60:#F6F7F9;--c30:#FFFFFF;--c30b:#ECEFF3;--line:#E2E6EC;--ink:#171B21;--ink2:#5B6472;--sh-card:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.04);color-scheme:light}
-html.dark{--c60:#0E1116;--c30:#171C24;--c30b:#1E242F;--line:#262E3A;--ink:#E8ECF2;--ink2:#9AA5B5;--acc-soft:color-mix(in srgb,var(--acc) 30%,#0b1220);--sh-card:0 1px 2px rgba(0,0,0,.35);color-scheme:dark}
+:root{--acc:#2563EB;--acc2:#7C3AED;--acc-soft:color-mix(in srgb,var(--acc) 13%,#ffffff);--c60:#F6F7F9;--c30:#FFFFFF;--c30b:#ECEFF3;--line:#E2E6EC;--ink:#171B21;--ink2:#5B6472;color-scheme:light}
+html.dark{--c60:#0E1116;--c30:#171C24;--c30b:#1E242F;--line:#262E3A;--ink:#E8ECF2;--ink2:#9AA5B5;--acc-soft:color-mix(in srgb,var(--acc) 30%,#0b1220);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;font-family:Inter,Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--c60);color:var(--ink);padding:14px;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Inter,Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--c60);color:var(--ink);padding:14px 14px 110px;-webkit-tap-highlight-color:transparent}
+body.embedded{padding-top:10px}
+body.embedded .topbar{display:none}
 .topbar{max-width:640px;margin:0 auto 12px;display:flex;align-items:center;gap:10px}
 .topbar img{width:38px;height:38px;border-radius:11px;flex:none;object-fit:cover}
 .topbar>div{flex:1;min-width:0}
-.topbar h1{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar h1{font-size:19px;font-weight:850;letter-spacing:-.02em;margin:0}
 .topbar p{margin:2px 0 0;font-size:11.5px;color:var(--ink2)}
-#backBtn{flex:none;white-space:nowrap;min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--c30);color:inherit;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh-card)}
-#snackbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:12px 18px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center;z-index:50}
+#backBtn{flex:none;min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--c30);color:inherit;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+#snackbar{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:12px 18px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center;z-index:60}
 #snackbar.show{opacity:1;transform:translateX(-50%)}
-
-    /* UTILITAS: kompres foto, foto PDF, CV & surat, konverter & umur */
-    .util-wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-    .util-group-label{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);margin-top:6px}
-    .util-tabs{display:flex;flex-wrap:wrap;gap:8px}
-    .util-tab{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--c60);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-    .util-tab.is-on{background:var(--sel-bg);color:var(--ink);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));font-weight:800}
-    .util-panel{background:var(--c30);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh-card);padding:18px;display:flex;flex-direction:column;gap:12px}
-    .util-panel h3{font-size:17px;font-weight:800;margin:4px 0 0}
-    .util-note{font-size:12.5px;color:var(--ink2);margin:0;line-height:1.5}
-    .util-file-btn{display:grid;place-items:center;min-height:52px;border:1.5px dashed var(--line,rgba(148,163,184,.45));border-radius:16px;font-weight:700;font-size:14px;cursor:pointer;padding:10px}
-    .util-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-    .util-row label{flex:1 1 130px;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
-    .util-row input,.util-row select,.util-cv-form input,.util-cv-form textarea,.util-cv-form select{min-height:44px;border-radius:13px;border:1px solid var(--line,rgba(148,163,184,.3));background:var(--c60,rgba(255,255,255,.06));color:inherit;padding:9px 12px;font:inherit;font-size:14px;width:100%;box-sizing:border-box}
-    .util-row input:focus,.util-row select:focus{outline:none;border-color:color-mix(in srgb,var(--ink2) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--ink2) 14%,transparent)}
-    .util-primary{flex:1;min-height:48px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--acc,#2563EB),var(--acc2,#7C3AED));color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:12px 18px}
-    .util-secondary{flex:1;min-height:48px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.35));background:transparent;color:inherit;font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:12px 18px}
-    .util-mini-btn{min-height:44px;padding:8px 13px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.35));background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-    .util-result-box{background:var(--c60);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14px;line-height:1.7;min-height:24px}
-    .util-result-box:empty{display:none}
-    .util-result-box b.big{font-size:20px}
-    input[type=range],progress{accent-color:var(--acc)}
-    .util-primary:disabled,.util-secondary:disabled{opacity:.45;cursor:default}
-    @media (prefers-reduced-motion: reduce){#snackbar{transition:none}}
-
-
-    /* HAPUS BACKGROUND */
-    .bg-stage-wrap{display:flex;flex-direction:column;gap:8px}
-    .bg-stage{position:relative;border-radius:18px;overflow:hidden;touch-action:none;background:repeating-conic-gradient(#cbd5e1 0% 25%,#f8fafc 0% 50%) 0 0/22px 22px;min-height:180px}
-    html.dark .bg-stage{background:repeating-conic-gradient(#334155 0% 25%,#1e293b 0% 50%) 0 0/22px 22px}
-    .bg-stage canvas{display:block;width:100%;height:auto;transform-origin:0 0}
-    #bgBeforeCanvas{position:absolute;inset:0;pointer-events:none}
-    .bg-compare-line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
-    html[data-design="terminal"] .bg-stage{border-radius:0}
-
+.util-wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.util-group-label{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin-top:6px}
+.util-note{font-size:12.5px;color:var(--ink2);margin:0;line-height:1.55}
+.util-card{background:var(--c30);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.util-card h4{margin:0;font-size:13px;font-weight:800}
+.util-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:132px;border:1.5px dashed color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:20px;background:color-mix(in srgb,var(--acc) 5%,transparent);font-weight:800;font-size:15px;cursor:pointer;padding:18px;text-align:center}
+.util-drop small{font-weight:600;font-size:12px;color:var(--ink2)}
+.util-drop svg{width:30px;height:30px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.util-preview-stage{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--c30)}
+.util-preview-stage img{display:block;width:100%;max-height:360px;object-fit:contain;background:repeating-conic-gradient(rgba(148,163,184,.18) 0% 25%,transparent 0% 50%) 0 0/20px 20px}
+.util-preview-meta{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;font-size:12px;color:var(--ink2)}
+.util-preview-meta b{color:var(--ink);width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.util-chip{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:999px;background:var(--c30b);font-weight:700}
+.bg-quality{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;border-radius:18px;background:var(--c30b)}
+.bg-quality button{min-height:52px;border:0;border-radius:13px;background:transparent;color:var(--ink2);font:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:8px 4px}
+.bg-quality button small{display:block;font-size:10.5px;font-weight:600;margin-top:2px}
+.bg-quality button.is-on{background:var(--c30);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.bg-engine{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.bg-engine b{color:var(--ink)}
+.bg-dot{width:10px;height:10px;border-radius:999px;background:#F59E0B;flex:none;margin-top:5px}
+.bg-dot.ready{background:#22C55E}
+.util-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.util-tab{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--c30);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.util-tab.is-on{background:var(--acc-soft);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));font-weight:800}
+.util-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.util-row label{flex:1 1 130px;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+.util-row input,.util-row select{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--c60);color:inherit;padding:10px 12px;font:inherit;font-size:14px;width:100%}
+.util-primary{flex:1;min-height:52px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font:inherit;font-weight:800;font-size:14.5px;cursor:pointer;padding:13px 18px}
+.util-primary:active{transform:scale(.98)}
+.util-primary:disabled{opacity:.45;cursor:default}
+.util-secondary{flex:1;min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--c30);color:inherit;font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:13px 18px}
+.util-mini-btn{min-height:44px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--c30);color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.util-sticky{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(612px,calc(100vw - 24px));z-index:40;display:flex;gap:10px;padding:10px;border-radius:20px;background:var(--c30);border:1px solid var(--line);box-shadow:0 12px 34px rgba(0,0,0,.22)}
+.bg-progress{border-radius:18px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));background:color-mix(in srgb,var(--acc) 7%,var(--c30));padding:14px;display:flex;flex-direction:column;gap:9px}
+.bg-progress-head{display:flex;align-items:baseline;gap:8px}
+.bg-progress-head b{flex:1;font-size:14px}
+.bg-elapsed{font-variant-numeric:tabular-nums;font-size:13px;font-weight:800;color:var(--acc)}
+.bg-bar{height:8px;border-radius:999px;background:var(--c30b);overflow:hidden}
+.bg-bar i{display:block;height:100%;width:38%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2));animation:bgSlide 1.15s ease-in-out infinite alternate}
+@keyframes bgSlide{from{transform:translateX(-60%)}to{transform:translateX(230%)}}
+.bg-steps{display:flex;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:700;color:var(--ink2)}
+.bg-steps span{padding:4px 9px;border-radius:999px;background:var(--c30b)}
+.bg-steps span.on{background:var(--acc-soft);color:var(--ink)}
+.bg-stage-wrap{display:flex;flex-direction:column;gap:8px}
+.bg-stage{position:relative;border-radius:20px;overflow:hidden;touch-action:none;background:repeating-conic-gradient(#cbd5e1 0% 25%,#f8fafc 0% 50%) 0 0/22px 22px;min-height:180px;border:1px solid var(--line)}
+html.dark .bg-stage{background:repeating-conic-gradient(#334155 0% 25%,#1e293b 0% 50%) 0 0/22px 22px}
+.bg-stage canvas{display:block;width:100%;height:auto;transform-origin:0 0}
+#bgBeforeCanvas{position:absolute;inset:0;pointer-events:none}
+.bg-compare-line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
+input[type=range],progress{accent-color:var(--acc)}
+@media (prefers-reduced-motion: reduce){.bg-bar i{animation:none;width:100%}#snackbar{transition:none}}
 </style>
 </head>
 <body>
 <header class="topbar">
   <img src="../apple-touch-icon.png" alt="" onerror="this.style.display='none'">
-  <div style="flex:1"><h1>Hapus Background</h1><p>SanzzAI • Premium Seimbang</p></div>
+  <div><h1>Hapus Background</h1><p>SanzzAI • foto diproses lokal</p></div>
   <button type="button" id="backBtn">Kembali</button>
 </header>
 <div class="util-wrap">
-      <!-- HAPUS BACKGROUND -->
-      <main class="util-panel">
-        <p class="util-note">Mesin AI segmentasi ISNet (ORMBG, Apache-2.0) berjalan lokal di HP kamu. Foto tidak dikirim ke server.</p>
-        <div id="bgEngineBox" class="util-result-box"></div>
-        <div id="bgConsent" hidden>
-          <p class="util-note">Pertama kali memakai, mesin AI perlu diunduh sekali: model <b>±44 MB</b> + runtime <b>±11 MB</b> (total ±56 MB). Disarankan pakai WiFi. Setelah itu tersimpan di cache browser dan bisa dipakai offline.</p>
-          <div class="util-row">
-            <button type="button" class="util-primary" id="bgDownloadBtn">Unduh mesin AI (±56 MB)</button>
-            <button type="button" class="util-secondary" id="bgCancelDownloadBtn" hidden>Batalkan unduhan</button>
-          </div>
-          <progress id="bgDownloadProgress" max="100" value="0" style="width:100%" hidden></progress>
-          <p class="util-note" id="bgDownloadStatus"></p>
-        </div>
-        <div class="util-row" id="bgDeleteCacheRow" hidden>
-          <button type="button" class="util-mini-btn" id="bgDeleteCacheBtn">Hapus cache mesin</button>
-        </div>
-        <label class="util-file-btn">Pilih foto<input id="bgInput" type="file" accept="image/*" hidden></label>
-        <button type="button" class="util-mini-btn" id="bgCameraBtn" hidden>Ambil foto (kamera pintar)</button>
-        <div class="util-row">
-          <button type="button" class="util-primary" id="bgRunBtn" disabled>Hapus background</button>
-          <button type="button" class="util-secondary" id="bgCancelRunBtn" hidden>Batal</button>
-        </div>
-        <p class="util-note" id="bgStage" aria-live="polite"></p>
-        <div class="bg-stage-wrap" id="bgStageWrap" hidden>
-          <div class="bg-stage" id="bgStageEl">
-            <canvas id="bgCanvas"></canvas>
-            <canvas id="bgBeforeCanvas"></canvas>
-            <div class="bg-compare-line" id="bgCompareLine"></div>
-          </div>
-          <label class="util-note">Sebelum / sesudah
-            <input id="bgCompare" type="range" min="0" max="100" value="100" style="width:100%">
-          </label>
-        </div>
-        <div id="bgEditor" hidden>
-          <div class="util-group-label">Pilih objek &amp; kuas</div>
-          <p class="util-note">Ketuk wilayah untuk mempertahankan/menghapus objek terhubung. Kalau objek menyatu, pakai kuas hapus/pulihkan.</p>
-          <div class="util-tabs">
-            <button type="button" class="util-tab is-on" data-bg-tool="tap">Ketuk objek</button>
-            <button type="button" class="util-tab" data-bg-tool="erase">Kuas hapus</button>
-            <button type="button" class="util-tab" data-bg-tool="restore">Kuas pulihkan</button>
-            <button type="button" class="util-tab" data-bg-tool="pan">Zoom / geser</button>
-          </div>
-          <div class="util-row">
-            <label>Ukuran kuas <span id="bgBrushLabel">36</span><input id="bgBrushSize" type="range" min="6" max="120" value="36"></label>
-            <label>Zoom <span id="bgZoomLabel">100%</span><input id="bgZoom" type="range" min="100" max="300" value="100"></label>
-          </div>
-          <div class="util-row">
-            <button type="button" class="util-mini-btn" id="bgUndoBtn">Undo</button>
-            <button type="button" class="util-mini-btn" id="bgRedoBtn">Redo</button>
-            <button type="button" class="util-mini-btn" id="bgCropBtn">Crop otomatis ke subjek</button>
-          </div>
-          <div class="util-row">
-            <label>Kehalusan tepi <span id="bgFeatherLabel">1</span><input id="bgFeather" type="range" min="0" max="6" step="0.5" value="1"></label>
-            <label>Pengurang halo <span id="bgDecontamLabel">50%</span><input id="bgDecontam" type="range" min="0" max="100" value="50"></label>
-          </div>
-          <div class="util-group-label">Ganti latar</div>
-          <div class="util-tabs">
-            <button type="button" class="util-tab is-on" data-bg-bg="transparent">Transparan</button>
-            <button type="button" class="util-tab" data-bg-bg="solid">Warna</button>
-            <button type="button" class="util-tab" data-bg-bg="gradient">Gradasi</button>
-            <button type="button" class="util-tab" data-bg-bg="photo">Foto lain</button>
-            <button type="button" class="util-tab" data-bg-bg="blur">Asli diburamkan</button>
-          </div>
-          <div class="util-row">
-            <label>Warna latar<input id="bgBgColor" type="color" value="#ffffff"></label>
-            <label>Warna gradasi 2<input id="bgBgColor2" type="color" value="#7C3AED"></label>
-            <label>Foto latar<input id="bgBgPhoto" type="file" accept="image/*"></label>
-          </div>
-          <div class="util-group-label">Finishing</div>
-          <div class="util-row">
-            <label>Outline stiker (px)<input id="bgOutlineSize" type="range" min="0" max="24" value="0"></label>
-            <label>Warna outline<input id="bgOutlineColor" type="color" value="#ffffff"></label>
-            <label>Bayangan<input id="bgShadowSize" type="range" min="0" max="40" value="0"></label>
-          </div>
-          <div class="util-row">
-            <button type="button" class="util-primary" id="bgExportPngBtn">Unduh PNG</button>
-            <button type="button" class="util-secondary" id="bgExportWebpBtn">WebP</button>
-            <button type="button" class="util-secondary" id="bgExportJpgBtn">JPG</button>
-            <button type="button" class="util-secondary" id="bgShareBtn">Bagikan</button>
-            <button type="button" class="util-primary" id="bgSendChatBtn" hidden>Kirim ke chat</button>
-          </div>
-          <p class="util-note">PNG/WebP mendukung transparan. JPG hanya bila latar tidak transparan.</p>
-        </div>
-      </main>
+  <label class="util-drop" id="bgDrop"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Pilih foto<small>Preview langsung tampil • foto tidak dikirim ke server</small><input id="bgInput" type="file" accept="image/*" hidden></label>
+  <button type="button" class="util-mini-btn" id="bgCameraBtn" hidden>Ambil foto (kamera pintar)</button>
+
+  <div class="util-preview-stage" id="bgPreviewWrap" hidden>
+    <img id="bgPreviewImg" alt="Preview foto asli">
+    <div class="util-preview-meta"><b id="bgPreviewName"></b><span class="util-chip" id="bgPreviewSize"></span><span class="util-chip" id="bgPreviewDim"></span></div>
+  </div>
+
+  <div class="util-card">
+    <h4>Kualitas &amp; kecepatan</h4>
+    <div class="bg-quality" role="tablist" aria-label="Kualitas Hapus Background">
+      <button type="button" data-bg-quality="cepat">Cepat<small>paling ringan</small></button>
+      <button type="button" data-bg-quality="seimbang">Seimbang<small>detail rambut</small></button>
+      <button type="button" data-bg-quality="detail">Detail<small>hasil terbesar</small></button>
+    </div>
+    <p class="util-note" id="bgQualityNote"></p>
+    <div class="bg-engine"><span class="bg-dot" id="bgEngineDot"></span><div id="bgEngineBox"></div></div>
+    <div id="bgConsent" hidden>
+      <p class="util-note" id="bgConsentText"></p>
+      <div class="util-row">
+        <button type="button" class="util-primary" id="bgDownloadBtn">Unduh mesin</button>
+        <button type="button" class="util-secondary" id="bgCancelDownloadBtn" hidden>Batalkan unduhan</button>
+      </div>
+      <progress id="bgDownloadProgress" max="100" value="0" style="width:100%" hidden></progress>
+      <p class="util-note" id="bgDownloadStatus"></p>
+    </div>
+    <div class="util-row" id="bgDeleteCacheRow" hidden>
+      <button type="button" class="util-mini-btn" id="bgDeleteCacheBtn">Hapus cache mesin</button>
+    </div>
+  </div>
+
+  <div class="bg-progress" id="bgProgressBox" hidden aria-live="polite">
+    <div class="bg-progress-head"><b id="bgStage">Menyiapkan…</b><span class="bg-elapsed" id="bgElapsed">0,0 dtk</span></div>
+    <div class="bg-bar"><i></i></div>
+    <div class="bg-steps"><span data-bg-step="photo">Foto</span><span data-bg-step="engine">Mesin</span><span data-bg-step="infer">Analisis subjek</span><span data-bg-step="compose">Susun hasil</span></div>
+    <p class="util-note" id="bgProgressNote">UI tetap bisa disentuh. Batal benar-benar menghentikan proses.</p>
+    <div class="util-row" id="bgErrorActions" hidden>
+      <button type="button" class="util-primary" id="bgRetryBtn">Coba lagi</button>
+      <button type="button" class="util-secondary" id="bgUseFastBtn">Pakai mode Cepat</button>
+    </div>
+  </div>
+
+  <div class="bg-stage-wrap" id="bgStageWrap" hidden>
+    <div class="util-group-label">Hasil — geser untuk sebelum / sesudah</div>
+    <div class="bg-stage" id="bgStageEl">
+      <canvas id="bgCanvas"></canvas>
+      <canvas id="bgBeforeCanvas"></canvas>
+      <div class="bg-compare-line" id="bgCompareLine"></div>
+    </div>
+    <input id="bgCompare" type="range" min="0" max="100" value="100" style="width:100%" aria-label="Sebelum sesudah">
+  </div>
+
+  <div id="bgEditor" hidden>
+    <div class="util-card">
+      <h4>Pilih objek &amp; kuas</h4>
+      <p class="util-note">Ketuk wilayah untuk mempertahankan/menghapus objek terhubung. Kalau objek menyatu, pakai kuas.</p>
+      <div class="util-tabs">
+        <button type="button" class="util-tab is-on" data-bg-tool="tap">Ketuk objek</button>
+        <button type="button" class="util-tab" data-bg-tool="erase">Kuas hapus</button>
+        <button type="button" class="util-tab" data-bg-tool="restore">Kuas pulihkan</button>
+        <button type="button" class="util-tab" data-bg-tool="pan">Zoom / geser</button>
+      </div>
+      <div class="util-row">
+        <label>Ukuran kuas <span id="bgBrushLabel">36</span><input id="bgBrushSize" type="range" min="6" max="120" value="36"></label>
+        <label>Zoom <span id="bgZoomLabel">100%</span><input id="bgZoom" type="range" min="100" max="300" value="100"></label>
+      </div>
+      <div class="util-row">
+        <button type="button" class="util-mini-btn" id="bgUndoBtn">Undo</button>
+        <button type="button" class="util-mini-btn" id="bgRedoBtn">Redo</button>
+        <button type="button" class="util-mini-btn" id="bgCropBtn">Crop ke subjek</button>
+      </div>
+      <div class="util-row">
+        <label>Kehalusan tepi <span id="bgFeatherLabel">1</span><input id="bgFeather" type="range" min="0" max="6" step="0.5" value="1"></label>
+        <label>Pengurang halo <span id="bgDecontamLabel">50%</span><input id="bgDecontam" type="range" min="0" max="100" value="50"></label>
+      </div>
+    </div>
+    <div class="util-card">
+      <h4>Ganti latar</h4>
+      <div class="util-tabs">
+        <button type="button" class="util-tab is-on" data-bg-bg="transparent">Transparan</button>
+        <button type="button" class="util-tab" data-bg-bg="solid">Warna</button>
+        <button type="button" class="util-tab" data-bg-bg="gradient">Gradasi</button>
+        <button type="button" class="util-tab" data-bg-bg="photo">Foto lain</button>
+        <button type="button" class="util-tab" data-bg-bg="blur">Asli diburamkan</button>
+      </div>
+      <div class="util-row">
+        <label>Warna latar<input id="bgBgColor" type="color" value="#ffffff"></label>
+        <label>Warna gradasi 2<input id="bgBgColor2" type="color" value="#7C3AED"></label>
+        <label>Foto latar<input id="bgBgPhoto" type="file" accept="image/*"></label>
+      </div>
+      <div class="util-row">
+        <label>Outline stiker (px)<input id="bgOutlineSize" type="range" min="0" max="24" value="0"></label>
+        <label>Warna outline<input id="bgOutlineColor" type="color" value="#ffffff"></label>
+        <label>Bayangan<input id="bgShadowSize" type="range" min="0" max="40" value="0"></label>
+      </div>
+      <div class="util-row">
+        <button type="button" class="util-secondary" id="bgExportWebpBtn">WebP</button>
+        <button type="button" class="util-secondary" id="bgExportJpgBtn">JPG</button>
+        <button type="button" class="util-secondary" id="bgShareBtn">Bagikan</button>
+      </div>
+      <p class="util-note">PNG/WebP mendukung transparan. JPG hanya bila latar tidak transparan.</p>
+    </div>
+  </div>
+</div>
+
+<div class="util-sticky" id="bgActionBar">
+  <button type="button" class="util-primary" id="bgRunBtn" disabled>Hapus background</button>
+  <button type="button" class="util-secondary" id="bgCancelRunBtn" hidden>Batal</button>
+  <button type="button" class="util-primary" id="bgExportPngBtn" hidden>Unduh PNG</button>
+  <button type="button" class="util-secondary" id="bgSendChatBtn" hidden>Kirim ke chat</button>
 </div>
 <div id="snackbar" role="status"></div>
 <script>
@@ -163,13 +207,14 @@ function showSnackbar(msg){const el=document.getElementById('snackbar');el.textC
   document.documentElement.classList.toggle('dark',!!dark);
   if(/^#[0-9a-fA-F]{6}$/.test(accent))document.documentElement.style.setProperty('--acc',accent);
   const embedded=q.get('embed')==='1'||window.parent!==window;
+  document.body.classList.toggle('embedded',embedded);
   const bb=document.getElementById('backBtn');bb.textContent=embedded?'Tutup':'Kembali';bb.setAttribute('aria-label',embedded?'Tutup Hapus Background':'Kembali ke SanzzAI');
   document.getElementById('backBtn').addEventListener('click',()=>{
     if(embedded)parent.postMessage({type:'sanzzai-bg-close'},location.origin);
     else location.href='../';
   });
   const sendBtn=document.getElementById('bgSendChatBtn');
-  if((embedded||q.get('from')==='chat')&&sendBtn)sendBtn.hidden=false;
+  if((embedded||q.get('from')==='chat')&&sendBtn)sendBtn.dataset.allowed='1';
   if(embedded){try{parent.postMessage({type:'sanzzai-bg-ready'},location.origin);}catch(e){}}
 })();
 
@@ -262,55 +307,110 @@ const utilCanvasBlob = (canvas, type, q) => new Promise((res) => canvas.toBlob(r
 
 
 
+
 // =========================================================
-// HAPUS BACKGROUND Premium Seimbang
-// Model: ORMBG (ISNet) q8, Apache-2.0, onnx-community/ormbg-ONNX
-// revisi terpin 034e2d88, 44.315.205 byte. Runtime: onnxruntime-web
-// 1.22.0 (MIT) dari jsDelivr. Keduanya HANYA diunduh setelah user
-// menekan tombol unduh; model disimpan di Cache Storage.
-// (@imgly/background-removal tidak dipakai: lisensinya AGPL-3.0.)
+// HAPUS BACKGROUND — Cepat (U2-NetP 320) / Seimbang+Detail (ISNet 1024)
+// Inferensi di Web Worker: UI tidak beku, Batal = terminate worker.
+// U2-NetP: U2-Net (Qin et al.), Apache-2.0, 4.574.861 byte, input 320.
+// ISNet ORMBG q8: Apache-2.0, 44.315.205 byte, input statis 1024.
+// Runtime onnxruntime-web 1.22.0 (MIT). Unduhan HANYA atas klik user.
 // =========================================================
+const BG_FAST_URL = 'https://huggingface.co/nfa04/u2netp-onnx/resolve/main/u2netp.onnx';
+const BG_FAST_BYTES = 4574861;
 const BG_MODEL_URL = 'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/034e2d884afbab897e10e78fc5bb566b29533fd6/onnx/model_quantized.onnx';
 const BG_MODEL_BYTES = 44315205;
 const BG_ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
-// Runtime WASM saja (bukan ort.min.js penuh): 48.327 + 20.856 +
-// 11.210.254 = 11.279.437 byte, ikut disimpan di Cache Storage
-// supaya pemakaian berikutnya benar-benar offline.
 const BG_RUNTIME_FILES = ['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'];
 const BG_RUNTIME_BYTES = 11279437;
 const BG_CACHE = 'sanzzai-bg-engine-v1';
+const BG_MODES = {
+  cepat:    { label:'Cepat',    model:BG_FAST_URL,  bytes:BG_FAST_BYTES,  input:320,  work:1024, norm:'u2net', timeout:90000,
+              note:'Mode Cepat memakai U²-NetP kecil (input 320). Paling ringan untuk HP ini; tepi rambut lebih lembut daripada Seimbang.' },
+  seimbang: { label:'Seimbang', model:BG_MODEL_URL, bytes:BG_MODEL_BYTES, input:1024, work:1280, norm:'isnet', timeout:300000,
+              note:'Mode Seimbang memakai ISNet premium (input 1024). Detail rambut lebih bagus, proses lebih lama di HP lemah.' },
+  detail:   { label:'Detail',   model:BG_MODEL_URL, bytes:BG_MODEL_BYTES, input:1024, work:1600, norm:'isnet', timeout:300000,
+              note:'Mode Detail sama seperti Seimbang, hasil akhir lebih besar (1600px). Paling berat saat menyusun hasil.' }
+};
 let bgState = null;
-let bgSession = null;
 let bgDownloadCtrl = null;
-let bgRunCancelled = false;
+let bgWorker = null, bgWorkerMode = '', bgWorkerReady = null;
+let bgRunToken = 0, bgElapsedTimer = null, bgRunStarted = 0;
+window.__bgTimings = {};
 
-async function bgCacheHasModel() {
+function bgWeakDevice() {
+  try {
+    if (window.SanzzNative && SanzzNative.deviceInfo) {
+      const d = JSON.parse(SanzzNative.deviceInfo() || '{}');
+      if (d.totalRamMB && d.totalRamMB <= 4096) return true;
+    }
+  } catch (e) {}
+  if (navigator.deviceMemory && navigator.deviceMemory <= 3) return true;
+  if ((navigator.hardwareConcurrency || 8) <= 4) return true;
+  return false;
+}
+function bgQuality() {
+  const on = document.querySelector('[data-bg-quality].is-on');
+  return on ? on.dataset.bgQuality : (bgWeakDevice() ? 'cepat' : 'seimbang');
+}
+function bgSetQuality(q, save) {
+  document.querySelectorAll('[data-bg-quality]').forEach((b) => b.classList.toggle('is-on', b.dataset.bgQuality === q));
+  document.getElementById('bgQualityNote').textContent = BG_MODES[q].note;
+  if (save !== false) { try { localStorage.setItem('sanzzai_bg_quality', q); } catch (e) {} }
+  bgRefreshEngineBox();
+  bgPreload();
+}
+async function bgCacheHas(url) {
   try {
     if (!('caches' in window)) return false;
     const cache = await caches.open(BG_CACHE);
-    if (!(await cache.match(BG_MODEL_URL))) return false;
-    for (const f of BG_RUNTIME_FILES) {
-      if (!(await cache.match(BG_ORT_BASE + f))) return false;
-    }
-    return true;
+    return !!(await cache.match(url));
   } catch (e) { return false; }
+}
+async function bgEngineReady(mode) {
+  if (!(await bgCacheHas(BG_MODES[mode].model))) return false;
+  for (const f of BG_RUNTIME_FILES) if (!(await bgCacheHas(BG_ORT_BASE + f))) return false;
+  return true;
 }
 async function bgRefreshEngineBox() {
   const box = document.getElementById('bgEngineBox');
-  const consent = document.getElementById('bgConsent');
   if (!box) return;
-  const has = await bgCacheHasModel();
+  const mode = bgQuality(), cfg = BG_MODES[mode];
+  const has = await bgEngineReady(mode);
+  const dot = document.getElementById('bgEngineDot');
+  if (dot) dot.classList.toggle('ready', has);
   box.innerHTML = '';
   const b = document.createElement('b');
-  b.textContent = has ? 'Mesin AI siap (tersimpan di cache, bisa offline)' : 'Mesin AI belum diunduh';
+  b.textContent = has ? ('Mesin ' + cfg.label + ' siap (cache, bisa offline)') : ('Mesin ' + cfg.label + ' belum diunduh');
   box.appendChild(b);
   box.appendChild(document.createElement('br'));
-  box.appendChild(document.createTextNode('ISNet ORMBG q8 • Apache-2.0 • model ±44 MB + runtime ±11 MB, sekali unduh.'));
+  box.appendChild(document.createTextNode(mode === 'cepat'
+    ? 'U²-NetP • Apache-2.0 • model ±4,6 MB + runtime ±11 MB, sekali unduh.'
+    : 'ISNet ORMBG q8 • Apache-2.0 • model ±44 MB + runtime ±11 MB, sekali unduh.'));
+  const consent = document.getElementById('bgConsent');
   if (consent) consent.hidden = has;
+  const ct = document.getElementById('bgConsentText');
+  if (ct) ct.textContent = 'Pertama kali memakai mode ' + cfg.label + ', mesin diunduh sekali (±' +
+    Math.round((cfg.bytes + BG_RUNTIME_BYTES) / 1048576) + ' MB bila runtime belum ada). Disarankan WiFi. Setelah itu offline.';
+  const dl = document.getElementById('bgDownloadBtn');
+  if (dl) dl.textContent = 'Unduh mesin ' + cfg.label;
   const delRow = document.getElementById('bgDeleteCacheRow');
   if (delRow) delRow.hidden = !has;
+  bgSyncRunBtn(has);
+  return has;
+}
+function bgSyncRunBtn(hasEngine) {
   const runBtn = document.getElementById('bgRunBtn');
-  if (runBtn) runBtn.disabled = !(has && bgState && bgState.file);
+  if (!runBtn) return;
+  const running = !!bgElapsedTimer;
+  runBtn.hidden = running || !!(bgState && bgState.mask);
+  runBtn.disabled = !(bgState && bgState.file) || hasEngine === false;
+  if (bgState && bgState.file && hasEngine === false) runBtn.textContent = 'Unduh mesin dulu di atas';
+  else runBtn.textContent = 'Hapus background';
+  document.getElementById('bgCancelRunBtn').hidden = !running;
+  const done = !!(bgState && bgState.mask) && !running;
+  document.getElementById('bgExportPngBtn').hidden = !done;
+  const send = document.getElementById('bgSendChatBtn');
+  if (send && send.dataset.allowed === '1') send.hidden = !done;
 }
 async function bgCachedBlobUrl(url, type) {
   if (!('caches' in window)) return null;
@@ -319,21 +419,8 @@ async function bgCachedBlobUrl(url, type) {
     const hit = await cache.match(url);
     if (!hit) return null;
     const blob = await hit.blob();
-    // MIME harus benar: modul .mjs dari blob ditolak bila octet-stream
     return URL.createObjectURL(type ? new Blob([blob], { type }) : blob);
   } catch (e) { return null; }
-}
-function bgLoadOrtScript() {
-  return new Promise((resolve, reject) => {
-    if (window.ort) return resolve(window.ort);
-    bgCachedBlobUrl(BG_ORT_BASE + 'ort.wasm.min.js', 'text/javascript').then((blobUrl) => {
-      const sc = document.createElement('script');
-      sc.src = blobUrl || (BG_ORT_BASE + 'ort.wasm.min.js');
-      sc.onload = () => window.ort ? resolve(window.ort) : reject(new Error('Runtime AI gagal dimuat'));
-      sc.onerror = () => reject(new Error('Runtime AI gagal diunduh — periksa koneksi lalu coba lagi'));
-      document.head.appendChild(sc);
-    });
-  });
 }
 async function bgFetchToCache(url, signal, onChunk) {
   const cache = ('caches' in window) ? await caches.open(BG_CACHE) : null;
@@ -356,6 +443,7 @@ async function bgFetchToCache(url, signal, onChunk) {
   }
 }
 async function bgDownloadEngine() {
+  const mode = bgQuality(), cfg = BG_MODES[mode];
   const status = document.getElementById('bgDownloadStatus');
   const prog = document.getElementById('bgDownloadProgress');
   const cancelBtn = document.getElementById('bgCancelDownloadBtn');
@@ -364,29 +452,25 @@ async function bgDownloadEngine() {
   if (prog) { prog.hidden = false; prog.value = 0; }
   if (cancelBtn) cancelBtn.hidden = false;
   if (dlBtn) dlBtn.disabled = true;
-  const total = BG_MODEL_BYTES + BG_RUNTIME_BYTES;
+  const total = cfg.bytes + BG_RUNTIME_BYTES;
   let received = 0;
   const onChunk = (label) => (n) => {
     received += n;
     const pct = Math.min(100, Math.round(received / total * 100));
     if (prog) prog.value = pct;
-    if (status) status.textContent = label + ' ' + pct + '% (' + utilFmtBytes(Math.min(received, total)) + ' dari ' + utilFmtBytes(total) + ')';
+    if (status) status.textContent = label + ' ' + pct + '%';
   };
   try {
-    for (const f of BG_RUNTIME_FILES) {
-      if (status) status.textContent = 'Mengunduh runtime AI…';
-      await bgFetchToCache(BG_ORT_BASE + f, bgDownloadCtrl.signal, onChunk('Mengunduh runtime AI…'));
-    }
-    await bgFetchToCache(BG_MODEL_URL, bgDownloadCtrl.signal, onChunk('Mengunduh model ISNet…'));
-    if (status) status.textContent = 'Mesin AI tersimpan. Pemakaian berikutnya offline, tidak unduh ulang.';
+    for (const f of BG_RUNTIME_FILES) await bgFetchToCache(BG_ORT_BASE + f, bgDownloadCtrl.signal, onChunk('Mengunduh runtime AI…'));
+    await bgFetchToCache(cfg.model, bgDownloadCtrl.signal, onChunk('Mengunduh model ' + cfg.label + '…'));
+    if (status) status.textContent = 'Mesin tersimpan. Pemakaian berikutnya offline.';
     showSnackbar('Mesin Hapus Background siap');
     if (window.SanzzNative && SanzzNative.notifyDone) SanzzNative.notifyDone('Mesin Hapus Background siap', 'Model selesai diunduh, bisa dipakai offline.');
+    bgPreload();
   } catch (err) {
-    if (err && (err.aborted || err.name === 'AbortError')) {
-      if (status) status.textContent = 'Unduhan dibatalkan. Bagian yang sudah terunduh tersimpan, ketuk unduh untuk melanjutkan.';
-    } else {
-      if (status) status.textContent = (err.message || 'Unduhan gagal') + ' — ketuk tombol unduh untuk coba lagi.';
-    }
+    if (status) status.textContent = (err && err.name === 'AbortError')
+      ? 'Unduhan dibatalkan. Ketuk unduh untuk melanjutkan.'
+      : ((err.message || 'Unduhan gagal') + ' — ketuk tombol unduh untuk coba lagi.');
   } finally {
     if (cancelBtn) cancelBtn.hidden = true;
     if (dlBtn) dlBtn.disabled = false;
@@ -394,28 +478,227 @@ async function bgDownloadEngine() {
     await bgRefreshEngineBox();
   }
 }
-async function bgGetModelBuffer() {
-  if ('caches' in window) {
-    const cache = await caches.open(BG_CACHE);
-    const hit = await cache.match(BG_MODEL_URL);
-    if (hit) return await hit.arrayBuffer();
-  }
-  throw new Error('Mesin AI belum diunduh. Unduh dulu yaa (sekali, ±56 MB).');
+// ---- Worker inference ----
+const BG_WORKER_SRC = `
+let session=null,inputName='',outputName='';
+self.onmessage=async(e)=>{
+  const d=e.data;
+  try{
+    if(d.type==='init'){
+      const t0=performance.now();
+      importScripts(d.ortUrl);
+      ort.env.wasm.wasmPaths=d.wasmPaths;
+      ort.env.wasm.numThreads=d.threads;
+      ort.env.wasm.proxy=false;
+      session=await ort.InferenceSession.create(d.model,{executionProviders:['wasm'],graphOptimizationLevel:'basic',enableMemPattern:false,executionMode:'sequential'});
+      inputName=session.inputNames[0];outputName=session.outputNames[0];
+      self.postMessage({type:'ready',ms:performance.now()-t0});
+    }else if(d.type==='run'){
+      const t0=performance.now();
+      const px=new Uint8ClampedArray(d.pixels);
+      const n=d.size*d.size;
+      const tensor=new Float32Array(3*n);
+      if(d.norm==='u2net'){
+        let mx=1;for(let i=0;i<n;i++){const r=px[i*4],g=px[i*4+1],b=px[i*4+2];if(r>mx)mx=r;if(g>mx)mx=g;if(b>mx)mx=b;}
+        const mean=[0.485,0.456,0.406],std=[0.229,0.224,0.225];
+        for(let i=0;i<n;i++){for(let c=0;c<3;c++)tensor[c*n+i]=((px[i*4+c]/mx)-mean[c])/std[c];}
+      }else{
+        for(let i=0;i<n;i++){tensor[i]=px[i*4]/255;tensor[n+i]=px[i*4+1]/255;tensor[2*n+i]=px[i*4+2]/255;}
+      }
+      const prepMs=performance.now()-t0;
+      const feeds={};feeds[inputName]=new ort.Tensor('float32',tensor,[1,3,d.size,d.size]);
+      const t1=performance.now();
+      const results=await session.run(feeds);
+      const out=results[outputName];
+      const data=out.data;
+      self.postMessage({type:'result',data:data,dims:out.dims,prepMs:prepMs,inferMs:performance.now()-t1},[data.buffer]);
+    }
+  }catch(err){self.postMessage({type:'error',message:String((err&&err.message)||err)});}
+};`;
+function bgKillWorker() {
+  if (bgWorker) { try { bgWorker.terminate(); } catch (e) {} }
+  bgWorker = null; bgWorkerMode = ''; bgWorkerReady = null;
 }
-async function bgEnsureSession(stage) {
-  if (bgSession) return bgSession;
-  stage('Menyiapkan mesin AI…');
-  const ort = await bgLoadOrtScript();
+async function bgEnsureWorker(mode) {
+  if (bgWorker && bgWorkerMode === mode && bgWorkerReady) return bgWorkerReady;
+  bgKillWorker();
+  const cfg = BG_MODES[mode];
+  const ortUrl = (await bgCachedBlobUrl(BG_ORT_BASE + 'ort.wasm.min.js', 'text/javascript')) || (BG_ORT_BASE + 'ort.wasm.min.js');
   const mjsUrl = await bgCachedBlobUrl(BG_ORT_BASE + 'ort-wasm-simd-threaded.mjs', 'text/javascript');
   const wasmUrl = await bgCachedBlobUrl(BG_ORT_BASE + 'ort-wasm-simd-threaded.wasm', 'application/wasm');
-  ort.env.wasm.wasmPaths = (mjsUrl && wasmUrl)
-    ? { mjs: mjsUrl, wasm: wasmUrl }
-    : BG_ORT_BASE;
-  ort.env.wasm.numThreads = window.crossOriginIsolated
-    ? Math.min(2, navigator.hardwareConcurrency || 1) : 1;
-  const buf = await bgGetModelBuffer();
-  bgSession = await ort.InferenceSession.create(buf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-  return bgSession;
+  let modelBuf = null;
+  if ('caches' in window) {
+    const cache = await caches.open(BG_CACHE);
+    const hit = await cache.match(cfg.model);
+    if (hit) modelBuf = await hit.arrayBuffer();
+  }
+  if (!modelBuf) throw new Error('Mesin ' + cfg.label + ' belum diunduh.');
+  const workerUrl = URL.createObjectURL(new Blob([BG_WORKER_SRC], { type: 'text/javascript' }));
+  const worker = new Worker(workerUrl);
+  bgWorker = worker; bgWorkerMode = mode;
+  const threads = window.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  bgWorkerReady = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Mesin AI terlalu lama disiapkan')), 90000);
+    const onMsg = (e) => {
+      if (e.data.type === 'ready') { clearTimeout(timer); worker.removeEventListener('message', onMsg); window.__bgTimings.loadMs = Math.round(e.data.ms); resolve(worker); }
+      else if (e.data.type === 'error') { clearTimeout(timer); worker.removeEventListener('message', onMsg); reject(new Error(e.data.message)); }
+    };
+    worker.addEventListener('message', onMsg);
+    worker.addEventListener('error', (err) => { clearTimeout(timer); reject(new Error(err.message || 'Worker AI gagal')); }, { once: true });
+    worker.postMessage({ type:'init', ortUrl, wasmPaths:(mjsUrl && wasmUrl) ? { mjs:mjsUrl, wasm:wasmUrl } : BG_ORT_BASE, threads, model:modelBuf }, [modelBuf]);
+  });
+  return bgWorkerReady;
+}
+function bgPreload() {
+  const mode = bgQuality();
+  bgEngineReady(mode).then((has) => { if (has) bgEnsureWorker(mode).catch(() => {}); });
+}
+function bgSetStage(step, text) {
+  document.getElementById('bgStage').textContent = text;
+  document.querySelectorAll('[data-bg-step]').forEach((el) => el.classList.toggle('on', el.dataset.bgStep === step));
+}
+function bgStartProgress() {
+  const box = document.getElementById('bgProgressBox');
+  box.hidden = false;
+  document.getElementById('bgErrorActions').hidden = true;
+  bgRunStarted = performance.now();
+  const el = document.getElementById('bgElapsed');
+  el.textContent = '0,0 dtk';
+  clearInterval(bgElapsedTimer);
+  bgElapsedTimer = setInterval(() => {
+    el.textContent = ((performance.now() - bgRunStarted) / 1000).toFixed(1).replace('.', ',') + ' dtk';
+  }, 100);
+  bgSyncRunBtn(true);
+}
+function bgStopProgress(hide) {
+  clearInterval(bgElapsedTimer); bgElapsedTimer = null;
+  if (hide) document.getElementById('bgProgressBox').hidden = true;
+  bgRefreshEngineBox();
+}
+async function bgRun() {
+  if (!bgState || !bgState.file || bgElapsedTimer) return;
+  const mode = bgQuality(), cfg = BG_MODES[mode];
+  const token = ++bgRunToken;
+  const tAll = performance.now();
+  bgStartProgress();
+  try {
+    bgSetStage('photo', 'Menyiapkan foto…');
+    const { canvas: workCanvas } = await utilDrawToCanvas(bgState.file, cfg.work);
+    if (token !== bgRunToken) return;
+    const w = workCanvas.width, h = workCanvas.height;
+    const inCanvas = document.createElement('canvas');
+    inCanvas.width = cfg.input; inCanvas.height = cfg.input;
+    const ictx = inCanvas.getContext('2d', { willReadFrequently: true });
+    ictx.drawImage(workCanvas, 0, 0, cfg.input, cfg.input);
+    const pixels = ictx.getImageData(0, 0, cfg.input, cfg.input).data;
+    bgSetStage('engine', 'Memuat mesin ' + cfg.label + '…');
+    const worker = await bgEnsureWorker(mode);
+    if (token !== bgRunToken) return;
+    bgSetStage('infer', 'Menganalisis subjek (' + cfg.label + ')…');
+    document.getElementById('bgProgressNote').textContent = mode === 'cepat'
+      ? 'Mode Cepat biasanya jauh lebih ringan. UI tetap bisa disentuh, Batal menghentikan proses.'
+      : 'ISNet 1024 memang berat di HP ini. Kalau terlalu lama, Batal lalu pakai mode Cepat.';
+    const result = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        cleanup(); bgKillWorker();
+        reject(new Error('Proses melewati batas ' + Math.round(cfg.timeout / 1000) + ' detik dan dihentikan agar HP tidak macet. Coba mode Cepat.'));
+      }, cfg.timeout);
+      const cleanup = () => { clearTimeout(timer); worker.removeEventListener('message', onMsg); };
+      const onMsg = (e) => {
+        if (e.data.type === 'result') { cleanup(); resolve(e.data); }
+        else if (e.data.type === 'error') { cleanup(); reject(new Error(e.data.message)); }
+      };
+      worker.addEventListener('message', onMsg);
+      const buf = pixels.buffer.slice(0);
+      worker.postMessage({ type:'run', pixels:buf, size:cfg.input, norm:cfg.norm }, [buf]);
+    });
+    if (token !== bgRunToken) return;
+    window.__bgTimings.prepMs = Math.round(result.prepMs);
+    window.__bgTimings.inferMs = Math.round(result.inferMs);
+    bgSetStage('compose', 'Menyusun hasil…');
+    await new Promise((r) => requestAnimationFrame(r));
+    const tPost = performance.now();
+    const data = result.data, size = cfg.input;
+    let mn = Infinity, mx = -Infinity;
+    const plane = data.length >= size * size ? data.length - size * size : 0;
+    for (let i = 0; i < size * size; i++) { const v = data[plane + i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+    const range = (mx - mn) || 1;
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = size; maskCanvas.height = size;
+    const mctx = maskCanvas.getContext('2d');
+    const mimg = mctx.createImageData(size, size);
+    for (let i = 0; i < size * size; i++) {
+      const a = Math.max(0, Math.min(255, Math.round((data[plane + i] - mn) / range * 255)));
+      mimg.data[i * 4] = 255; mimg.data[i * 4 + 1] = 255; mimg.data[i * 4 + 2] = 255; mimg.data[i * 4 + 3] = a;
+    }
+    mctx.putImageData(mimg, 0, 0);
+    const scaled = document.createElement('canvas');
+    scaled.width = w; scaled.height = h;
+    const sctx = scaled.getContext('2d', { willReadFrequently: true });
+    sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(maskCanvas, 0, 0, w, h);
+    const sdata = sctx.getImageData(0, 0, w, h).data;
+    const mask = new Uint8ClampedArray(w * h);
+    for (let i = 0; i < w * h; i++) mask[i] = sdata[i * 4 + 3];
+    const wctx = workCanvas.getContext('2d', { willReadFrequently: true });
+    const wdata = wctx.getImageData(0, 0, w, h).data;
+    let br = 0, bgc = 0, bb = 0, bn = 0;
+    for (let x = 0; x < w; x += 7) {
+      [x, (h - 1) * w + x].forEach((i) => { br += wdata[i * 4]; bgc += wdata[i * 4 + 1]; bb += wdata[i * 4 + 2]; bn++; });
+    }
+    bgState.w = w; bgState.h = h; bgState.imgCanvas = workCanvas;
+    bgState.mask = mask; bgState.undo = []; bgState.redo = [];
+    bgState.bgColor = bn ? [br / bn, bgc / bn, bb / bn] : [255, 255, 255];
+    bgState.bgMode = bgState.bgMode || 'transparent';
+    document.getElementById('bgStageWrap').hidden = false;
+    document.getElementById('bgEditor').hidden = false;
+    bgRender();
+    window.__bgTimings.postMs = Math.round(performance.now() - tPost);
+    window.__bgTimings.totalMs = Math.round(performance.now() - tAll);
+    const secs = (window.__bgTimings.totalMs / 1000).toFixed(1).replace('.', ',');
+    bgSetStage('compose', 'Selesai dalam ' + secs + ' detik (' + cfg.label + ')');
+    document.getElementById('bgProgressNote').textContent =
+      'Mesin ' + ((window.__bgTimings.loadMs || 0) / 1000).toFixed(1).replace('.', ',') + ' dtk • analisis ' +
+      (window.__bgTimings.inferMs / 1000).toFixed(1).replace('.', ',') + ' dtk • susun hasil ' +
+      (window.__bgTimings.postMs / 1000).toFixed(1).replace('.', ',') + ' dtk. Ketuk objek atau pakai kuas untuk merapikan.';
+    bgStopProgress(false);
+    document.getElementById('bgStageWrap').scrollIntoView({ behavior:'smooth', block:'start' });
+    setTimeout(() => { if (!bgElapsedTimer) document.getElementById('bgProgressBox').hidden = true; }, 6000);
+    if (window.SanzzNative && SanzzNative.notifyDone) SanzzNative.notifyDone('Hapus Background selesai', 'Hasil siap diunduh atau dikirim ke chat.');
+  } catch (err) {
+    if (token !== bgRunToken) return;
+    bgSetStage('infer', 'Proses berhenti');
+    document.getElementById('bgProgressNote').textContent = (err.message || 'Gagal memproses foto') + ' Foto kamu tetap aman, UI sudah bisa dipakai lagi.';
+    document.getElementById('bgErrorActions').hidden = false;
+    bgStopProgress(false);
+  }
+}
+function bgCancelRun() {
+  bgRunToken++;
+  bgKillWorker();
+  bgSetStage('photo', 'Dibatalkan');
+  document.getElementById('bgProgressNote').textContent = 'Proses benar-benar dihentikan. Foto tetap tampil, kamu bisa langsung coba lagi.';
+  document.getElementById('bgErrorActions').hidden = false;
+  bgStopProgress(false);
+}
+function bgSetPhoto(file) {
+  if (bgState && bgState.previewUrl) URL.revokeObjectURL(bgState.previewUrl);
+  const url = URL.createObjectURL(file);
+  bgState = { file, previewUrl:url, tool:'tap', bgMode:'transparent', panX:0, panY:0, undo:[], redo:[] };
+  const wrap = document.getElementById('bgPreviewWrap');
+  const img = document.getElementById('bgPreviewImg');
+  wrap.hidden = false;
+  img.src = url;
+  document.getElementById('bgPreviewName').textContent = file.name;
+  document.getElementById('bgPreviewSize').textContent = utilFmtBytes(file.size);
+  const dim = document.getElementById('bgPreviewDim');
+  dim.textContent = 'memuat dimensi…';
+  img.onload = () => { dim.textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px'; };
+  document.getElementById('bgStageWrap').hidden = true;
+  document.getElementById('bgEditor').hidden = true;
+  document.getElementById('bgProgressBox').hidden = true;
+  bgRefreshEngineBox();
+  bgPreload();
 }
 function bgPushUndo() {
   if (!bgState) return;
@@ -568,88 +851,20 @@ function bgFloodToggle(x, y) {
   }
   return count;
 }
-async function bgRun() {
-  if (!bgState || !bgState.file) return;
-  const stageEl = document.getElementById('bgStage');
-  const stage = (t) => { if (stageEl) stageEl.textContent = t; };
-  const cancelBtn = document.getElementById('bgCancelRunBtn');
-  bgRunCancelled = false;
-  if (cancelBtn) cancelBtn.hidden = false;
-  try {
-    const session = await bgEnsureSession(stage);
-    if (bgRunCancelled) throw { aborted: true };
-    stage('Menganalisis subjek…');
-    const { canvas: workCanvas } = await utilDrawToCanvas(bgState.file, 1600);
-    const w = workCanvas.width, h = workCanvas.height;
-    const inCanvas = document.createElement('canvas');
-    inCanvas.width = 1024; inCanvas.height = 1024;
-    inCanvas.getContext('2d').drawImage(workCanvas, 0, 0, 1024, 1024);
-    const idata = inCanvas.getContext('2d').getImageData(0, 0, 1024, 1024).data;
-    const tensor = new Float32Array(3 * 1024 * 1024);
-    for (let i = 0; i < 1024 * 1024; i++) {
-      tensor[i] = idata[i * 4] / 255;
-      tensor[1024 * 1024 + i] = idata[i * 4 + 1] / 255;
-      tensor[2 * 1024 * 1024 + i] = idata[i * 4 + 2] / 255;
-    }
-    const ort = window.ort;
-    const feeds = {};
-    feeds[session.inputNames[0]] = new ort.Tensor('float32', tensor, [1, 3, 1024, 1024]);
-    const results = await session.run(feeds);
-    if (bgRunCancelled) throw { aborted: true };
-    stage('Merapikan tepi…');
-    const out = results[session.outputNames[0]];
-    const data = out.data;
-    let mn = Infinity, mx = -Infinity;
-    for (let i = 0; i < data.length; i++) { if (data[i] < mn) mn = data[i]; if (data[i] > mx) mx = data[i]; }
-    const range = (mx - mn) || 1;
-    const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = 1024; maskCanvas.height = 1024;
-    const mctx = maskCanvas.getContext('2d');
-    const mimg = mctx.createImageData(1024, 1024);
-    const plane = data.length >= 1024 * 1024 ? data.length - 1024 * 1024 : 0;
-    for (let i = 0; i < 1024 * 1024; i++) {
-      const v = (data[plane + i] - mn) / range;
-      const a = Math.max(0, Math.min(255, Math.round(v * 255)));
-      mimg.data[i * 4] = 255; mimg.data[i * 4 + 1] = 255; mimg.data[i * 4 + 2] = 255; mimg.data[i * 4 + 3] = a;
-    }
-    mctx.putImageData(mimg, 0, 0);
-    const scaled = document.createElement('canvas');
-    scaled.width = w; scaled.height = h;
-    scaled.getContext('2d').drawImage(maskCanvas, 0, 0, w, h);
-    const sdata = scaled.getContext('2d').getImageData(0, 0, w, h).data;
-    const mask = new Uint8ClampedArray(w * h);
-    for (let i = 0; i < w * h; i++) mask[i] = sdata[i * 4 + 3];
-    // warna background rata-rata tepi untuk decontamination
-    const wdata = workCanvas.getContext('2d').getImageData(0, 0, w, h).data;
-    let br = 0, bgc = 0, bb = 0, bn = 0;
-    for (let x = 0; x < w; x += 7) {
-      [x, (h - 1) * w + x].forEach((i) => { br += wdata[i * 4]; bgc += wdata[i * 4 + 1]; bb += wdata[i * 4 + 2]; bn++; });
-    }
-    bgState.w = w; bgState.h = h; bgState.imgCanvas = workCanvas;
-    bgState.mask = mask; bgState.undo = []; bgState.redo = [];
-    bgState.bgColor = bn ? [br / bn, bgc / bn, bb / bn] : [255, 255, 255];
-    bgState.bgMode = bgState.bgMode || 'transparent';
-    document.getElementById('bgStageWrap').hidden = false;
-    document.getElementById('bgEditor').hidden = false;
-    bgRender();
-    stage('Selesai — ketuk objek atau pakai kuas untuk merapikan.');
-  } catch (err) {
-    if (err && err.aborted) stage('Dibatalkan.');
-    else stage((err.message || 'Gagal memproses foto') + ' — coba lagi yaa.');
-  } finally {
-    if (cancelBtn) cancelBtn.hidden = true;
-  }
-}
+
 function initBgRemove() {
   const $ = (id) => document.getElementById(id);
   if (!$('bgInput') || $('bgInput')._wired) { bgRefreshEngineBox(); return; }
   $('bgInput')._wired = true;
-  bgRefreshEngineBox();
+  let savedQ = '';
+  try { savedQ = localStorage.getItem('sanzzai_bg_quality') || ''; } catch (e) {}
+  bgSetQuality(BG_MODES[savedQ] ? savedQ : (bgWeakDevice() ? 'cepat' : 'seimbang'), false);
+  document.querySelectorAll('[data-bg-quality]').forEach((b) => b.addEventListener('click', () => bgSetQuality(b.dataset.bgQuality)));
   $('bgDownloadBtn').addEventListener('click', bgDownloadEngine);
   $('bgCancelDownloadBtn').addEventListener('click', () => { if (bgDownloadCtrl) bgDownloadCtrl.abort(); });
   $('bgDeleteCacheBtn').addEventListener('click', async () => {
+    bgKillWorker();
     try { await caches.delete(BG_CACHE); } catch (e) {}
-    bgSession = null;
     showSnackbar('Cache mesin dihapus');
     bgRefreshEngineBox();
   });
@@ -665,10 +880,7 @@ function initBgRemove() {
         if (dataUrl) {
           clearInterval(poll);
           fetch(dataUrl).then((r) => r.blob()).then((blob) => {
-            const f = new File([blob], 'foto-kamera.jpg', { type: 'image/jpeg' });
-            bgState = { file: f, tool: 'tap', bgMode: 'transparent', panX: 0, panY: 0, undo: [], redo: [] };
-            $('bgStage').textContent = 'Foto siap: ' + f.name;
-            bgRefreshEngineBox();
+            bgSetPhoto(new File([blob], 'foto-kamera.jpg', { type: 'image/jpeg' }));
           });
         } else if (tries > 120) clearInterval(poll);
       }, 1000);
@@ -677,13 +889,12 @@ function initBgRemove() {
   $('bgInput').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
-    if (!f) return;
-    bgState = { file: f, tool: 'tap', bgMode: 'transparent', panX: 0, panY: 0, undo: [], redo: [] };
-    $('bgStage').textContent = 'Foto siap: ' + f.name;
-    bgRefreshEngineBox();
+    if (f) bgSetPhoto(f);
   });
   $('bgRunBtn').addEventListener('click', bgRun);
-  $('bgCancelRunBtn').addEventListener('click', () => { bgRunCancelled = true; });
+  $('bgCancelRunBtn').addEventListener('click', bgCancelRun);
+  $('bgRetryBtn').addEventListener('click', bgRun);
+  $('bgUseFastBtn').addEventListener('click', () => { bgSetQuality('cepat'); bgRun(); });
   document.querySelectorAll('[data-bg-tool]').forEach((t) => t.addEventListener('click', () => {
     document.querySelectorAll('[data-bg-tool]').forEach((x) => x.classList.toggle('is-on', x === t));
     if (bgState) bgState.tool = t.dataset.bgTool;
@@ -696,7 +907,7 @@ function initBgRemove() {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!f || !bgState) return;
-    const { canvas } = await utilDrawToCanvas(f, 1600);
+    const { canvas } = await utilDrawToCanvas(f, 1280);
     bgState.bgPhotoCanvas = canvas;
     bgState.bgMode = 'photo';
     document.querySelectorAll('[data-bg-bg]').forEach((x) => x.classList.toggle('is-on', x.dataset.bgBg === 'photo'));
@@ -742,7 +953,6 @@ function initBgRemove() {
     bgRender();
     showSnackbar('Terpotong ke subjek ' + cw + '×' + ch);
   });
-  // interaksi kanvas: ketuk wilayah / kuas / pan
   const stageEl = $('bgStageEl');
   let drawing = false, lastPan = null;
   const toImageCoords = (e) => {
@@ -778,11 +988,7 @@ function initBgRemove() {
       const n = bgFloodToggle(x, y);
       showSnackbar(n > 0 ? 'Wilayah ' + n.toLocaleString('id-ID') + ' piksel diubah' : 'Tidak ada wilayah di titik itu');
       bgRender();
-    } else {
-      drawing = true;
-      brushAt(x, y);
-      bgRender();
-    }
+    } else { drawing = true; brushAt(x, y); bgRender(); }
   });
   stageEl.addEventListener('pointermove', (e) => {
     if (!bgState || !bgState.mask) return;
@@ -802,7 +1008,7 @@ function initBgRemove() {
   const exportAs = async (type, ext, share) => {
     if (!bgState || !bgState.mask) return;
     if (ext === 'jpg' && (bgState.bgMode || 'transparent') === 'transparent') {
-      showSnackbar('JPG tidak mendukung transparan — pilih latar warna/gradasi/foto dulu, atau unduh PNG');
+      showSnackbar('JPG tidak mendukung transparan — pilih latar dulu, atau unduh PNG');
       return;
     }
     bgRender();
