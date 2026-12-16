@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hapus Background — SanzzAI</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root{--acc:#2563EB;--acc2:#7C3AED;--acc-soft:color-mix(in srgb,var(--acc) 13%,#ffffff);--sel-bg:var(--acc-soft);--c60:#F6F7F9;--c30:#FFFFFF;--c30b:#ECEFF3;--line:#E2E6EC;--ink:#171B21;--ink2:#5B6472;--sh-card:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.04);color-scheme:light}
+html.dark{--c60:#0E1116;--c30:#171C24;--c30b:#1E242F;--line:#262E3A;--ink:#E8ECF2;--ink2:#9AA5B5;--acc-soft:color-mix(in srgb,var(--acc) 30%,#0b1220);--sh-card:0 1px 2px rgba(0,0,0,.35);color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:Inter,Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--c60);color:var(--ink);padding:14px;-webkit-tap-highlight-color:transparent}
+.topbar{max-width:640px;margin:0 auto 12px;display:flex;align-items:center;gap:10px}
+.topbar img{width:38px;height:38px;border-radius:11px;flex:none;object-fit:cover}
+.topbar>div{flex:1;min-width:0}
+.topbar h1{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar p{margin:2px 0 0;font-size:11.5px;color:var(--ink2)}
+#backBtn{flex:none;white-space:nowrap;min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--c30);color:inherit;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh-card)}
+#snackbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:12px 18px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center;z-index:50}
+#snackbar.show{opacity:1;transform:translateX(-50%)}
+
+    /* UTILITAS: kompres foto, foto PDF, CV & surat, konverter & umur */
+    .util-wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+    .util-group-label{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);margin-top:6px}
+    .util-tabs{display:flex;flex-wrap:wrap;gap:8px}
+    .util-tab{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--c60);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    .util-tab.is-on{background:var(--sel-bg);color:var(--ink);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));font-weight:800}
+    .util-panel{background:var(--c30);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh-card);padding:18px;display:flex;flex-direction:column;gap:12px}
+    .util-panel h3{font-size:17px;font-weight:800;margin:4px 0 0}
+    .util-note{font-size:12.5px;color:var(--ink2);margin:0;line-height:1.5}
+    .util-file-btn{display:grid;place-items:center;min-height:52px;border:1.5px dashed var(--line,rgba(148,163,184,.45));border-radius:16px;font-weight:700;font-size:14px;cursor:pointer;padding:10px}
+    .util-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+    .util-row label{flex:1 1 130px;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+    .util-row input,.util-row select,.util-cv-form input,.util-cv-form textarea,.util-cv-form select{min-height:44px;border-radius:13px;border:1px solid var(--line,rgba(148,163,184,.3));background:var(--c60,rgba(255,255,255,.06));color:inherit;padding:9px 12px;font:inherit;font-size:14px;width:100%;box-sizing:border-box}
+    .util-row input:focus,.util-row select:focus{outline:none;border-color:color-mix(in srgb,var(--ink2) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--ink2) 14%,transparent)}
+    .util-primary{flex:1;min-height:48px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--acc,#2563EB),var(--acc2,#7C3AED));color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:12px 18px}
+    .util-secondary{flex:1;min-height:48px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.35));background:transparent;color:inherit;font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:12px 18px}
+    .util-mini-btn{min-height:44px;padding:8px 13px;border-radius:999px;border:1px solid var(--line,rgba(148,163,184,.35));background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+    .util-result-box{background:var(--c60);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14px;line-height:1.7;min-height:24px}
+    .util-result-box:empty{display:none}
+    .util-result-box b.big{font-size:20px}
+    input[type=range],progress{accent-color:var(--acc)}
+    .util-primary:disabled,.util-secondary:disabled{opacity:.45;cursor:default}
+    @media (prefers-reduced-motion: reduce){#snackbar{transition:none}}
+
+
+    /* HAPUS BACKGROUND */
+    .bg-stage-wrap{display:flex;flex-direction:column;gap:8px}
+    .bg-stage{position:relative;border-radius:18px;overflow:hidden;touch-action:none;background:repeating-conic-gradient(#cbd5e1 0% 25%,#f8fafc 0% 50%) 0 0/22px 22px;min-height:180px}
+    html.dark .bg-stage{background:repeating-conic-gradient(#334155 0% 25%,#1e293b 0% 50%) 0 0/22px 22px}
+    .bg-stage canvas{display:block;width:100%;height:auto;transform-origin:0 0}
+    #bgBeforeCanvas{position:absolute;inset:0;pointer-events:none}
+    .bg-compare-line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
+    html[data-design="terminal"] .bg-stage{border-radius:0}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <img src="../apple-touch-icon.png" alt="" onerror="this.style.display='none'">
+  <div style="flex:1"><h1>Hapus Background</h1><p>SanzzAI • Premium Seimbang</p></div>
+  <button type="button" id="backBtn">Kembali</button>
+</header>
+<div class="util-wrap">
+      <!-- HAPUS BACKGROUND -->
+      <main class="util-panel">
+        <p class="util-note">Mesin AI segmentasi ISNet (ORMBG, Apache-2.0) berjalan lokal di HP kamu. Foto tidak dikirim ke server.</p>
+        <div id="bgEngineBox" class="util-result-box"></div>
+        <div id="bgConsent" hidden>
+          <p class="util-note">Pertama kali memakai, mesin AI perlu diunduh sekali: model <b>±44 MB</b> + runtime <b>±11 MB</b> (total ±56 MB). Disarankan pakai WiFi. Setelah itu tersimpan di cache browser dan bisa dipakai offline.</p>
+          <div class="util-row">
+            <button type="button" class="util-primary" id="bgDownloadBtn">Unduh mesin AI (±56 MB)</button>
+            <button type="button" class="util-secondary" id="bgCancelDownloadBtn" hidden>Batalkan unduhan</button>
+          </div>
+          <progress id="bgDownloadProgress" max="100" value="0" style="width:100%" hidden></progress>
+          <p class="util-note" id="bgDownloadStatus"></p>
+        </div>
+        <div class="util-row" id="bgDeleteCacheRow" hidden>
+          <button type="button" class="util-mini-btn" id="bgDeleteCacheBtn">Hapus cache mesin</button>
+        </div>
+        <label class="util-file-btn">Pilih foto<input id="bgInput" type="file" accept="image/*" hidden></label>
+        <div class="util-row">
+          <button type="button" class="util-primary" id="bgRunBtn" disabled>Hapus background</button>
+          <button type="button" class="util-secondary" id="bgCancelRunBtn" hidden>Batal</button>
+        </div>
+        <p class="util-note" id="bgStage" aria-live="polite"></p>
+        <div class="bg-stage-wrap" id="bgStageWrap" hidden>
+          <div class="bg-stage" id="bgStageEl">
+            <canvas id="bgCanvas"></canvas>
+            <canvas id="bgBeforeCanvas"></canvas>
+            <div class="bg-compare-line" id="bgCompareLine"></div>
+          </div>
+          <label class="util-note">Sebelum / sesudah
+            <input id="bgCompare" type="range" min="0" max="100" value="100" style="width:100%">
+          </label>
+        </div>
+        <div id="bgEditor" hidden>
+          <div class="util-group-label">Pilih objek &amp; kuas</div>
+          <p class="util-note">Ketuk wilayah untuk mempertahankan/menghapus objek terhubung. Kalau objek menyatu, pakai kuas hapus/pulihkan.</p>
+          <div class="util-tabs">
+            <button type="button" class="util-tab is-on" data-bg-tool="tap">Ketuk objek</button>
+            <button type="button" class="util-tab" data-bg-tool="erase">Kuas hapus</button>
+            <button type="button" class="util-tab" data-bg-tool="restore">Kuas pulihkan</button>
+            <button type="button" class="util-tab" data-bg-tool="pan">Zoom / geser</button>
+          </div>
+          <div class="util-row">
+            <label>Ukuran kuas <span id="bgBrushLabel">36</span><input id="bgBrushSize" type="range" min="6" max="120" value="36"></label>
+            <label>Zoom <span id="bgZoomLabel">100%</span><input id="bgZoom" type="range" min="100" max="300" value="100"></label>
+          </div>
+          <div class="util-row">
+            <button type="button" class="util-mini-btn" id="bgUndoBtn">Undo</button>
+            <button type="button" class="util-mini-btn" id="bgRedoBtn">Redo</button>
+            <button type="button" class="util-mini-btn" id="bgCropBtn">Crop otomatis ke subjek</button>
+          </div>
+          <div class="util-row">
+            <label>Kehalusan tepi <span id="bgFeatherLabel">1</span><input id="bgFeather" type="range" min="0" max="6" step="0.5" value="1"></label>
+            <label>Pengurang halo <span id="bgDecontamLabel">50%</span><input id="bgDecontam" type="range" min="0" max="100" value="50"></label>
+          </div>
+          <div class="util-group-label">Ganti latar</div>
+          <div class="util-tabs">
+            <button type="button" class="util-tab is-on" data-bg-bg="transparent">Transparan</button>
+            <button type="button" class="util-tab" data-bg-bg="solid">Warna</button>
+            <button type="button" class="util-tab" data-bg-bg="gradient">Gradasi</button>
+            <button type="button" class="util-tab" data-bg-bg="photo">Foto lain</button>
+            <button type="button" class="util-tab" data-bg-bg="blur">Asli diburamkan</button>
+          </div>
+          <div class="util-row">
+            <label>Warna latar<input id="bgBgColor" type="color" value="#ffffff"></label>
+            <label>Warna gradasi 2<input id="bgBgColor2" type="color" value="#7C3AED"></label>
+            <label>Foto latar<input id="bgBgPhoto" type="file" accept="image/*"></label>
+          </div>
+          <div class="util-group-label">Finishing</div>
+          <div class="util-row">
+            <label>Outline stiker (px)<input id="bgOutlineSize" type="range" min="0" max="24" value="0"></label>
+            <label>Warna outline<input id="bgOutlineColor" type="color" value="#ffffff"></label>
+            <label>Bayangan<input id="bgShadowSize" type="range" min="0" max="40" value="0"></label>
+          </div>
+          <div class="util-row">
+            <button type="button" class="util-primary" id="bgExportPngBtn">Unduh PNG</button>
+            <button type="button" class="util-secondary" id="bgExportWebpBtn">WebP</button>
+            <button type="button" class="util-secondary" id="bgExportJpgBtn">JPG</button>
+            <button type="button" class="util-secondary" id="bgShareBtn">Bagikan</button>
+            <button type="button" class="util-primary" id="bgSendChatBtn" hidden>Kirim ke chat</button>
+          </div>
+          <p class="util-note">PNG/WebP mendukung transparan. JPG hanya bila latar tidak transparan.</p>
+        </div>
+      </main>
+</div>
+<div id="snackbar" role="status"></div>
+<script>
+function showSnackbar(msg){const el=document.getElementById('snackbar');el.textContent=msg;el.classList.add('show');clearTimeout(showSnackbar._t);showSnackbar._t=setTimeout(()=>el.classList.remove('show'),3200);}
+(function theme(){
+  const q=new URLSearchParams(location.search);
+  let dark=q.get('dark')==='1', accent=q.get('accent')||'';
+  try{
+    if(!q.has('dark')){const ap=JSON.parse(localStorage.getItem('sanzzai_appearance_v1')||'{}');dark=ap.mode==='dark'||(ap.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);}
+    if(!accent){const th=JSON.parse(localStorage.getItem('sanzzai_theme_v1')||'{}');accent=th.accent||th.acc||'';}
+  }catch(e){}
+  document.documentElement.classList.toggle('dark',!!dark);
+  if(/^#[0-9a-fA-F]{6}$/.test(accent))document.documentElement.style.setProperty('--acc',accent);
+  const embedded=q.get('embed')==='1'||window.parent!==window;
+  const bb=document.getElementById('backBtn');bb.textContent=embedded?'Tutup':'Kembali';bb.setAttribute('aria-label',embedded?'Tutup Hapus Background':'Kembali ke SanzzAI');
+  document.getElementById('backBtn').addEventListener('click',()=>{
+    if(embedded)parent.postMessage({type:'sanzzai-bg-close'},location.origin);
+    else location.href='../';
+  });
+  const sendBtn=document.getElementById('bgSendChatBtn');
+  if(embedded&&sendBtn)sendBtn.hidden=false;
+})();
+
+// =========================================================
+// UTILITAS: Kompres Foto, Foto jadi PDF, CV & Surat,
+// Konverter & Hitung Umur — semua lokal, tanpa server/CDN.
+// =========================================================
+const utilFmtBytes = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(2).replace('.', ',') + ' MB';
+function utilDownload(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+async function utilShareOrDownload(blob, name) {
+  try {
+    const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  utilDownload(blob, name);
+}
+function utilLoadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Foto tidak bisa dibaca: ' + file.name)); };
+    img.src = url;
+  });
+}
+// Gambar ke canvas dengan orientasi EXIF (createImageBitmap bila ada)
+async function utilDrawToCanvas(file, maxDim) {
+  let bmp = null;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {}
+  let w, h, src, revoke = null;
+  if (bmp) { w = bmp.width; h = bmp.height; src = bmp; }
+  else { const loaded = await utilLoadImage(file); w = loaded.img.naturalWidth; h = loaded.img.naturalHeight; src = loaded.img; revoke = loaded.url; }
+  let scale = 1;
+  if (maxDim && Math.max(w, h) > maxDim) scale = maxDim / Math.max(w, h);
+  const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = cw; canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+  ctx.drawImage(src, 0, 0, cw, ch);
+  if (bmp && bmp.close) bmp.close();
+  if (revoke) URL.revokeObjectURL(revoke);
+  return { canvas, origW: w, origH: h };
+}
+const utilCanvasBlob = (canvas, type, q) => new Promise((res) => canvas.toBlob(res, type, q));
+
+
+
+// =========================================================
+// HAPUS BACKGROUND Premium Seimbang
+// Model: ORMBG (ISNet) q8, Apache-2.0, onnx-community/ormbg-ONNX
+// revisi terpin 034e2d88, 44.315.205 byte. Runtime: onnxruntime-web
+// 1.22.0 (MIT) dari jsDelivr. Keduanya HANYA diunduh setelah user
+// menekan tombol unduh; model disimpan di Cache Storage.
+// (@imgly/background-removal tidak dipakai: lisensinya AGPL-3.0.)
+// =========================================================
+const BG_MODEL_URL = 'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/034e2d884afbab897e10e78fc5bb566b29533fd6/onnx/model_quantized.onnx';
+const BG_MODEL_BYTES = 44315205;
+const BG_ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+// Runtime WASM saja (bukan ort.min.js penuh): 48.327 + 20.856 +
+// 11.210.254 = 11.279.437 byte, ikut disimpan di Cache Storage
+// supaya pemakaian berikutnya benar-benar offline.
+const BG_RUNTIME_FILES = ['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'];
+const BG_RUNTIME_BYTES = 11279437;
+const BG_CACHE = 'sanzzai-bg-engine-v1';
+let bgState = null;
+let bgSession = null;
+let bgDownloadCtrl = null;
+let bgRunCancelled = false;
+
+async function bgCacheHasModel() {
+  try {
+    if (!('caches' in window)) return false;
+    const cache = await caches.open(BG_CACHE);
+    if (!(await cache.match(BG_MODEL_URL))) return false;
+    for (const f of BG_RUNTIME_FILES) {
+      if (!(await cache.match(BG_ORT_BASE + f))) return false;
+    }
+    return true;
+  } catch (e) { return false; }
+}
+async function bgRefreshEngineBox() {
+  const box = document.getElementById('bgEngineBox');
+  const consent = document.getElementById('bgConsent');
+  if (!box) return;
+  const has = await bgCacheHasModel();
+  box.innerHTML = '';
+  const b = document.createElement('b');
+  b.textContent = has ? 'Mesin AI siap (tersimpan di cache, bisa offline)' : 'Mesin AI belum diunduh';
+  box.appendChild(b);
+  box.appendChild(document.createElement('br'));
+  box.appendChild(document.createTextNode('ISNet ORMBG q8 • Apache-2.0 • model ±44 MB + runtime ±11 MB, sekali unduh.'));
+  if (consent) consent.hidden = has;
+  const delRow = document.getElementById('bgDeleteCacheRow');
+  if (delRow) delRow.hidden = !has;
+  const runBtn = document.getElementById('bgRunBtn');
+  if (runBtn) runBtn.disabled = !(has && bgState && bgState.file);
+}
+async function bgCachedBlobUrl(url, type) {
+  if (!('caches' in window)) return null;
+  try {
+    const cache = await caches.open(BG_CACHE);
+    const hit = await cache.match(url);
+    if (!hit) return null;
+    const blob = await hit.blob();
+    // MIME harus benar: modul .mjs dari blob ditolak bila octet-stream
+    return URL.createObjectURL(type ? new Blob([blob], { type }) : blob);
+  } catch (e) { return null; }
+}
+function bgLoadOrtScript() {
+  return new Promise((resolve, reject) => {
+    if (window.ort) return resolve(window.ort);
+    bgCachedBlobUrl(BG_ORT_BASE + 'ort.wasm.min.js', 'text/javascript').then((blobUrl) => {
+      const sc = document.createElement('script');
+      sc.src = blobUrl || (BG_ORT_BASE + 'ort.wasm.min.js');
+      sc.onload = () => window.ort ? resolve(window.ort) : reject(new Error('Runtime AI gagal dimuat'));
+      sc.onerror = () => reject(new Error('Runtime AI gagal diunduh — periksa koneksi lalu coba lagi'));
+      document.head.appendChild(sc);
+    });
+  });
+}
+async function bgFetchToCache(url, signal, onChunk) {
+  const cache = ('caches' in window) ? await caches.open(BG_CACHE) : null;
+  if (cache) {
+    const hit = await cache.match(url);
+    if (hit) { const b = await hit.blob(); onChunk(b.size); return; }
+  }
+  const res = await fetch(url, { signal });
+  if (!res.ok || !res.body) throw new Error('Unduhan gagal (HTTP ' + res.status + ')');
+  const reader = res.body.getReader();
+  const chunks = [];
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); onChunk(value.length);
+  }
+  if (cache) {
+    const blob = new Blob(chunks, { type: 'application/octet-stream' });
+    await cache.put(url, new Response(blob, { headers: { 'Content-Type': 'application/octet-stream' } }));
+  }
+}
+async function bgDownloadEngine() {
+  const status = document.getElementById('bgDownloadStatus');
+  const prog = document.getElementById('bgDownloadProgress');
+  const cancelBtn = document.getElementById('bgCancelDownloadBtn');
+  const dlBtn = document.getElementById('bgDownloadBtn');
+  bgDownloadCtrl = new AbortController();
+  if (prog) { prog.hidden = false; prog.value = 0; }
+  if (cancelBtn) cancelBtn.hidden = false;
+  if (dlBtn) dlBtn.disabled = true;
+  const total = BG_MODEL_BYTES + BG_RUNTIME_BYTES;
+  let received = 0;
+  const onChunk = (label) => (n) => {
+    received += n;
+    const pct = Math.min(100, Math.round(received / total * 100));
+    if (prog) prog.value = pct;
+    if (status) status.textContent = label + ' ' + pct + '% (' + utilFmtBytes(Math.min(received, total)) + ' dari ' + utilFmtBytes(total) + ')';
+  };
+  try {
+    for (const f of BG_RUNTIME_FILES) {
+      if (status) status.textContent = 'Mengunduh runtime AI…';
+      await bgFetchToCache(BG_ORT_BASE + f, bgDownloadCtrl.signal, onChunk('Mengunduh runtime AI…'));
+    }
+    await bgFetchToCache(BG_MODEL_URL, bgDownloadCtrl.signal, onChunk('Mengunduh model ISNet…'));
+    if (status) status.textContent = 'Mesin AI tersimpan. Pemakaian berikutnya offline, tidak unduh ulang.';
+    showSnackbar('Mesin Hapus Background siap');
+  } catch (err) {
+    if (err && (err.aborted || err.name === 'AbortError')) {
+      if (status) status.textContent = 'Unduhan dibatalkan. Bagian yang sudah terunduh tersimpan, ketuk unduh untuk melanjutkan.';
+    } else {
+      if (status) status.textContent = (err.message || 'Unduhan gagal') + ' — ketuk tombol unduh untuk coba lagi.';
+    }
+  } finally {
+    if (cancelBtn) cancelBtn.hidden = true;
+    if (dlBtn) dlBtn.disabled = false;
+    bgDownloadCtrl = null;
+    await bgRefreshEngineBox();
+  }
+}
+async function bgGetModelBuffer() {
+  if ('caches' in window) {
+    const cache = await caches.open(BG_CACHE);
+    const hit = await cache.match(BG_MODEL_URL);
+    if (hit) return await hit.arrayBuffer();
+  }
+  throw new Error('Mesin AI belum diunduh. Unduh dulu yaa (sekali, ±56 MB).');
+}
+async function bgEnsureSession(stage) {
+  if (bgSession) return bgSession;
+  stage('Menyiapkan mesin AI…');
+  const ort = await bgLoadOrtScript();
+  const mjsUrl = await bgCachedBlobUrl(BG_ORT_BASE + 'ort-wasm-simd-threaded.mjs', 'text/javascript');
+  const wasmUrl = await bgCachedBlobUrl(BG_ORT_BASE + 'ort-wasm-simd-threaded.wasm', 'application/wasm');
+  ort.env.wasm.wasmPaths = (mjsUrl && wasmUrl)
+    ? { mjs: mjsUrl, wasm: wasmUrl }
+    : BG_ORT_BASE;
+  ort.env.wasm.numThreads = window.crossOriginIsolated
+    ? Math.min(2, navigator.hardwareConcurrency || 1) : 1;
+  const buf = await bgGetModelBuffer();
+  bgSession = await ort.InferenceSession.create(buf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  return bgSession;
+}
+function bgPushUndo() {
+  if (!bgState) return;
+  bgState.undo.push(new Uint8ClampedArray(bgState.mask));
+  if (bgState.undo.length > 12) bgState.undo.shift();
+  bgState.redo.length = 0;
+}
+let bgRenderQueued = false;
+function bgRenderSoon() {
+  if (bgRenderQueued) return;
+  bgRenderQueued = true;
+  requestAnimationFrame(() => { bgRenderQueued = false; bgRender(); });
+}
+function bgRender() {
+  if (!bgState) return;
+  const { w, h, imgCanvas, mask } = bgState;
+  const feather = parseFloat(document.getElementById('bgFeather').value) || 0;
+  const decontam = (parseInt(document.getElementById('bgDecontam').value, 10) || 0) / 100;
+  // mask -> alpha canvas (dengan feather blur)
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = w; maskCanvas.height = h;
+  const mctx = maskCanvas.getContext('2d');
+  const mimg = mctx.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    mimg.data[i * 4] = 255; mimg.data[i * 4 + 1] = 255; mimg.data[i * 4 + 2] = 255;
+    mimg.data[i * 4 + 3] = mask[i];
+  }
+  mctx.putImageData(mimg, 0, 0);
+  let alphaCanvas = maskCanvas;
+  if (feather > 0) {
+    const fc = document.createElement('canvas');
+    fc.width = w; fc.height = h;
+    const fx = fc.getContext('2d');
+    fx.filter = 'blur(' + feather + 'px)';
+    fx.drawImage(maskCanvas, 0, 0);
+    alphaCanvas = fc;
+  }
+  // subjek: foto asli dipotong alpha + decontamination tepi
+  const subj = document.createElement('canvas');
+  subj.width = w; subj.height = h;
+  const sctx = subj.getContext('2d');
+  sctx.drawImage(imgCanvas, 0, 0);
+  if (decontam > 0 && bgState.bgColor) {
+    const idata = sctx.getImageData(0, 0, w, h);
+    const [br, bgc, bb] = bgState.bgColor;
+    for (let i = 0; i < w * h; i++) {
+      const a = mask[i] / 255;
+      if (a > 0.02 && a < 0.98) {
+        const k = decontam * (1 - a);
+        idata.data[i * 4] = Math.max(0, Math.min(255, (idata.data[i * 4] - br * k) / Math.max(0.35, 1 - k * 0.6)));
+        idata.data[i * 4 + 1] = Math.max(0, Math.min(255, (idata.data[i * 4 + 1] - bgc * k) / Math.max(0.35, 1 - k * 0.6)));
+        idata.data[i * 4 + 2] = Math.max(0, Math.min(255, (idata.data[i * 4 + 2] - bb * k) / Math.max(0.35, 1 - k * 0.6)));
+      }
+    }
+    sctx.putImageData(idata, 0, 0);
+  }
+  sctx.globalCompositeOperation = 'destination-in';
+  sctx.drawImage(alphaCanvas, 0, 0);
+  sctx.globalCompositeOperation = 'source-over';
+  bgState.subjectCanvas = subj;
+  bgState.alphaCanvas = alphaCanvas;
+  // komposit akhir sesuai latar + finishing
+  const out = document.getElementById('bgCanvas');
+  const pad = (parseInt(document.getElementById('bgOutlineSize').value, 10) || 0) + (parseInt(document.getElementById('bgShadowSize').value, 10) || 0);
+  out.width = w + pad * 2; out.height = h + pad * 2;
+  const ctx = out.getContext('2d');
+  const bgMode = bgState.bgMode || 'transparent';
+  if (bgMode === 'solid') { ctx.fillStyle = document.getElementById('bgBgColor').value; ctx.fillRect(0, 0, out.width, out.height); }
+  else if (bgMode === 'gradient') {
+    const g = ctx.createLinearGradient(0, 0, out.width, out.height);
+    g.addColorStop(0, document.getElementById('bgBgColor').value);
+    g.addColorStop(1, document.getElementById('bgBgColor2').value);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, out.width, out.height);
+  } else if (bgMode === 'photo' && bgState.bgPhotoCanvas) {
+    const bp = bgState.bgPhotoCanvas;
+    const scale = Math.max(out.width / bp.width, out.height / bp.height);
+    ctx.drawImage(bp, (out.width - bp.width * scale) / 2, (out.height - bp.height * scale) / 2, bp.width * scale, bp.height * scale);
+  } else if (bgMode === 'blur') {
+    ctx.filter = 'blur(18px)';
+    ctx.drawImage(imgCanvas, -20, -20, out.width + 40, out.height + 40);
+    ctx.filter = 'none';
+  }
+  const shadow = parseInt(document.getElementById('bgShadowSize').value, 10) || 0;
+  if (shadow > 0) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.45)';
+    ctx.shadowBlur = shadow;
+    ctx.shadowOffsetY = Math.round(shadow / 3);
+    ctx.drawImage(subj, pad, pad);
+    ctx.restore();
+  }
+  const outline = parseInt(document.getElementById('bgOutlineSize').value, 10) || 0;
+  if (outline > 0) {
+    const sil = document.createElement('canvas');
+    sil.width = w; sil.height = h;
+    const sx = sil.getContext('2d');
+    sx.fillStyle = document.getElementById('bgOutlineColor').value;
+    sx.fillRect(0, 0, w, h);
+    sx.globalCompositeOperation = 'destination-in';
+    sx.drawImage(alphaCanvas, 0, 0);
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 10) {
+      ctx.drawImage(sil, pad + Math.cos(a) * outline, pad + Math.sin(a) * outline);
+    }
+  }
+  ctx.drawImage(subj, pad, pad);
+  bgState.outPad = pad;
+  // sebelum/sesudah
+  const before = document.getElementById('bgBeforeCanvas');
+  before.width = out.width; before.height = out.height;
+  const bx = before.getContext('2d');
+  bx.drawImage(imgCanvas, pad, pad);
+  bgApplyCompare();
+  bgApplyZoom();
+}
+function bgApplyCompare() {
+  const v = parseInt(document.getElementById('bgCompare').value, 10);
+  const before = document.getElementById('bgBeforeCanvas');
+  const line = document.getElementById('bgCompareLine');
+  if (!before) return;
+  before.style.clipPath = 'inset(0 ' + v + '% 0 0)';
+  if (line) line.style.left = (100 - v) + '%';
+}
+function bgApplyZoom() {
+  if (!bgState) return;
+  const z = (parseInt(document.getElementById('bgZoom').value, 10) || 100) / 100;
+  const t = 'scale(' + z + ') translate(' + (bgState.panX || 0) + 'px,' + (bgState.panY || 0) + 'px)';
+  document.getElementById('bgCanvas').style.transform = t;
+  document.getElementById('bgBeforeCanvas').style.transform = t;
+}
+function bgFloodToggle(x, y) {
+  // Wilayah terhubung berdasarkan ambang mask; ketuk subjek = hapus
+  // wilayah itu, ketuk background = pulihkan wilayah itu.
+  const { w, h, mask } = bgState;
+  const start = y * w + x;
+  const keep = mask[start] > 127;
+  const target = keep ? 0 : 255;
+  const seen = new Uint8Array(w * h);
+  const stack = [start];
+  seen[start] = 1;
+  let count = 0;
+  while (stack.length) {
+    const i = stack.pop();
+    if ((mask[i] > 127) !== keep) continue;
+    mask[i] = target; count++;
+    const px = i % w, py = (i / w) | 0;
+    if (px > 0 && !seen[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); }
+    if (px < w - 1 && !seen[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); }
+    if (py > 0 && !seen[i - w]) { seen[i - w] = 1; stack.push(i - w); }
+    if (py < h - 1 && !seen[i + w]) { seen[i + w] = 1; stack.push(i + w); }
+  }
+  return count;
+}
+async function bgRun() {
+  if (!bgState || !bgState.file) return;
+  const stageEl = document.getElementById('bgStage');
+  const stage = (t) => { if (stageEl) stageEl.textContent = t; };
+  const cancelBtn = document.getElementById('bgCancelRunBtn');
+  bgRunCancelled = false;
+  if (cancelBtn) cancelBtn.hidden = false;
+  try {
+    const session = await bgEnsureSession(stage);
+    if (bgRunCancelled) throw { aborted: true };
+    stage('Menganalisis subjek…');
+    const { canvas: workCanvas } = await utilDrawToCanvas(bgState.file, 1600);
+    const w = workCanvas.width, h = workCanvas.height;
+    const inCanvas = document.createElement('canvas');
+    inCanvas.width = 1024; inCanvas.height = 1024;
+    inCanvas.getContext('2d').drawImage(workCanvas, 0, 0, 1024, 1024);
+    const idata = inCanvas.getContext('2d').getImageData(0, 0, 1024, 1024).data;
+    const tensor = new Float32Array(3 * 1024 * 1024);
+    for (let i = 0; i < 1024 * 1024; i++) {
+      tensor[i] = idata[i * 4] / 255;
+      tensor[1024 * 1024 + i] = idata[i * 4 + 1] / 255;
+      tensor[2 * 1024 * 1024 + i] = idata[i * 4 + 2] / 255;
+    }
+    const ort = window.ort;
+    const feeds = {};
+    feeds[session.inputNames[0]] = new ort.Tensor('float32', tensor, [1, 3, 1024, 1024]);
+    const results = await session.run(feeds);
+    if (bgRunCancelled) throw { aborted: true };
+    stage('Merapikan tepi…');
+    const out = results[session.outputNames[0]];
+    const data = out.data;
+    let mn = Infinity, mx = -Infinity;
+    for (let i = 0; i < data.length; i++) { if (data[i] < mn) mn = data[i]; if (data[i] > mx) mx = data[i]; }
+    const range = (mx - mn) || 1;
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = 1024; maskCanvas.height = 1024;
+    const mctx = maskCanvas.getContext('2d');
+    const mimg = mctx.createImageData(1024, 1024);
+    const plane = data.length >= 1024 * 1024 ? data.length - 1024 * 1024 : 0;
+    for (let i = 0; i < 1024 * 1024; i++) {
+      const v = (data[plane + i] - mn) / range;
+      const a = Math.max(0, Math.min(255, Math.round(v * 255)));
+      mimg.data[i * 4] = 255; mimg.data[i * 4 + 1] = 255; mimg.data[i * 4 + 2] = 255; mimg.data[i * 4 + 3] = a;
+    }
+    mctx.putImageData(mimg, 0, 0);
+    const scaled = document.createElement('canvas');
+    scaled.width = w; scaled.height = h;
+    scaled.getContext('2d').drawImage(maskCanvas, 0, 0, w, h);
+    const sdata = scaled.getContext('2d').getImageData(0, 0, w, h).data;
+    const mask = new Uint8ClampedArray(w * h);
+    for (let i = 0; i < w * h; i++) mask[i] = sdata[i * 4 + 3];
+    // warna background rata-rata tepi untuk decontamination
+    const wdata = workCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let br = 0, bgc = 0, bb = 0, bn = 0;
+    for (let x = 0; x < w; x += 7) {
+      [x, (h - 1) * w + x].forEach((i) => { br += wdata[i * 4]; bgc += wdata[i * 4 + 1]; bb += wdata[i * 4 + 2]; bn++; });
+    }
+    bgState.w = w; bgState.h = h; bgState.imgCanvas = workCanvas;
+    bgState.mask = mask; bgState.undo = []; bgState.redo = [];
+    bgState.bgColor = bn ? [br / bn, bgc / bn, bb / bn] : [255, 255, 255];
+    bgState.bgMode = bgState.bgMode || 'transparent';
+    document.getElementById('bgStageWrap').hidden = false;
+    document.getElementById('bgEditor').hidden = false;
+    bgRender();
+    stage('Selesai — ketuk objek atau pakai kuas untuk merapikan.');
+  } catch (err) {
+    if (err && err.aborted) stage('Dibatalkan.');
+    else stage((err.message || 'Gagal memproses foto') + ' — coba lagi yaa.');
+  } finally {
+    if (cancelBtn) cancelBtn.hidden = true;
+  }
+}
+function initBgRemove() {
+  const $ = (id) => document.getElementById(id);
+  if (!$('bgInput') || $('bgInput')._wired) { bgRefreshEngineBox(); return; }
+  $('bgInput')._wired = true;
+  bgRefreshEngineBox();
+  $('bgDownloadBtn').addEventListener('click', bgDownloadEngine);
+  $('bgCancelDownloadBtn').addEventListener('click', () => { if (bgDownloadCtrl) bgDownloadCtrl.abort(); });
+  $('bgDeleteCacheBtn').addEventListener('click', async () => {
+    try { await caches.delete(BG_CACHE); } catch (e) {}
+    bgSession = null;
+    showSnackbar('Cache mesin dihapus');
+    bgRefreshEngineBox();
+  });
+  $('bgInput').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    bgState = { file: f, tool: 'tap', bgMode: 'transparent', panX: 0, panY: 0, undo: [], redo: [] };
+    $('bgStage').textContent = 'Foto siap: ' + f.name;
+    bgRefreshEngineBox();
+  });
+  $('bgRunBtn').addEventListener('click', bgRun);
+  $('bgCancelRunBtn').addEventListener('click', () => { bgRunCancelled = true; });
+  document.querySelectorAll('[data-bg-tool]').forEach((t) => t.addEventListener('click', () => {
+    document.querySelectorAll('[data-bg-tool]').forEach((x) => x.classList.toggle('is-on', x === t));
+    if (bgState) bgState.tool = t.dataset.bgTool;
+  }));
+  document.querySelectorAll('[data-bg-bg]').forEach((t) => t.addEventListener('click', () => {
+    document.querySelectorAll('[data-bg-bg]').forEach((x) => x.classList.toggle('is-on', x === t));
+    if (bgState) { bgState.bgMode = t.dataset.bgBg; bgRender(); }
+  }));
+  $('bgBgPhoto').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f || !bgState) return;
+    const { canvas } = await utilDrawToCanvas(f, 1600);
+    bgState.bgPhotoCanvas = canvas;
+    bgState.bgMode = 'photo';
+    document.querySelectorAll('[data-bg-bg]').forEach((x) => x.classList.toggle('is-on', x.dataset.bgBg === 'photo'));
+    bgRender();
+  });
+  ['bgFeather', 'bgDecontam', 'bgOutlineSize', 'bgShadowSize'].forEach((id) => $(id).addEventListener('input', () => {
+    $('bgFeatherLabel').textContent = $('bgFeather').value;
+    $('bgDecontamLabel').textContent = $('bgDecontam').value + '%';
+    if (bgState && bgState.mask) bgRenderSoon();
+  }));
+  ['bgBgColor', 'bgBgColor2', 'bgOutlineColor'].forEach((id) => $(id).addEventListener('input', () => { if (bgState && bgState.mask) bgRenderSoon(); }));
+  $('bgBrushSize').addEventListener('input', (e) => { $('bgBrushLabel').textContent = e.target.value; });
+  $('bgZoom').addEventListener('input', (e) => { $('bgZoomLabel').textContent = e.target.value + '%'; bgApplyZoom(); });
+  $('bgCompare').addEventListener('input', bgApplyCompare);
+  $('bgUndoBtn').addEventListener('click', () => {
+    if (!bgState || !bgState.undo.length) return;
+    bgState.redo.push(new Uint8ClampedArray(bgState.mask));
+    bgState.mask = bgState.undo.pop();
+    bgRender();
+  });
+  $('bgRedoBtn').addEventListener('click', () => {
+    if (!bgState || !bgState.redo.length) return;
+    bgState.undo.push(new Uint8ClampedArray(bgState.mask));
+    bgState.mask = bgState.redo.pop();
+    bgRender();
+  });
+  $('bgCropBtn').addEventListener('click', () => {
+    if (!bgState || !bgState.mask) return;
+    const { w, h, mask } = bgState;
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (mask[y * w + x] > 12) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    }
+    if (maxX < 0) { showSnackbar('Subjek tidak ditemukan'); return; }
+    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+    const nc = document.createElement('canvas');
+    nc.width = cw; nc.height = ch;
+    nc.getContext('2d').drawImage(bgState.imgCanvas, minX, minY, cw, ch, 0, 0, cw, ch);
+    const nmask = new Uint8ClampedArray(cw * ch);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) nmask[y * cw + x] = mask[(y + minY) * w + x + minX];
+    bgState.w = cw; bgState.h = ch; bgState.imgCanvas = nc; bgState.mask = nmask;
+    bgState.undo.length = 0; bgState.redo.length = 0;
+    bgRender();
+    showSnackbar('Terpotong ke subjek ' + cw + '×' + ch);
+  });
+  // interaksi kanvas: ketuk wilayah / kuas / pan
+  const stageEl = $('bgStageEl');
+  let drawing = false, lastPan = null;
+  const toImageCoords = (e) => {
+    const rect = $('bgCanvas').getBoundingClientRect();
+    const pad = bgState.outPad || 0;
+    const x = Math.round((e.clientX - rect.left) / rect.width * $('bgCanvas').width) - pad;
+    const y = Math.round((e.clientY - rect.top) / rect.height * $('bgCanvas').height) - pad;
+    return { x, y };
+  };
+  const brushAt = (x, y) => {
+    const r = Math.round((parseInt($('bgBrushSize').value, 10) || 36) / 2);
+    const val = bgState.tool === 'erase' ? 0 : 255;
+    const { w, h, mask } = bgState;
+    for (let yy = Math.max(0, y - r); yy <= Math.min(h - 1, y + r); yy++) {
+      for (let xx = Math.max(0, x - r); xx <= Math.min(w - 1, x + r); xx++) {
+        const d = Math.hypot(xx - x, yy - y);
+        if (d <= r) {
+          const i = yy * w + xx;
+          const soft = d > r * 0.7 ? 0.5 : 1;
+          mask[i] = Math.round(mask[i] + (val - mask[i]) * soft);
+        }
+      }
+    }
+  };
+  stageEl.addEventListener('pointerdown', (e) => {
+    if (!bgState || !bgState.mask) return;
+    const tool = bgState.tool || 'tap';
+    if (tool === 'pan') { lastPan = { x: e.clientX, y: e.clientY }; return; }
+    const { x, y } = toImageCoords(e);
+    if (x < 0 || y < 0 || x >= bgState.w || y >= bgState.h) return;
+    bgPushUndo();
+    if (tool === 'tap') {
+      const n = bgFloodToggle(x, y);
+      showSnackbar(n > 0 ? 'Wilayah ' + n.toLocaleString('id-ID') + ' piksel diubah' : 'Tidak ada wilayah di titik itu');
+      bgRender();
+    } else {
+      drawing = true;
+      brushAt(x, y);
+      bgRender();
+    }
+  });
+  stageEl.addEventListener('pointermove', (e) => {
+    if (!bgState || !bgState.mask) return;
+    if ((bgState.tool || 'tap') === 'pan' && lastPan) {
+      bgState.panX = (bgState.panX || 0) + (e.clientX - lastPan.x) / 3;
+      bgState.panY = (bgState.panY || 0) + (e.clientY - lastPan.y) / 3;
+      lastPan = { x: e.clientX, y: e.clientY };
+      bgApplyZoom();
+      return;
+    }
+    if (!drawing) return;
+    const { x, y } = toImageCoords(e);
+    brushAt(x, y);
+    bgRenderSoon();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => stageEl.addEventListener(ev, () => { drawing = false; lastPan = null; }));
+  const exportAs = async (type, ext, share) => {
+    if (!bgState || !bgState.mask) return;
+    if (ext === 'jpg' && (bgState.bgMode || 'transparent') === 'transparent') {
+      showSnackbar('JPG tidak mendukung transparan — pilih latar warna/gradasi/foto dulu, atau unduh PNG');
+      return;
+    }
+    bgRender();
+    const blob = await utilCanvasBlob($('bgCanvas'), type, 0.92);
+    if (!blob) { showSnackbar('Format ' + ext.toUpperCase() + ' tidak didukung browser ini'); return; }
+    const name = 'hapus-background-sanzzai.' + ext;
+    if (share) await utilShareOrDownload(blob, name); else utilDownload(blob, name);
+  };
+  $('bgExportPngBtn').addEventListener('click', () => exportAs('image/png', 'png', false));
+  $('bgExportWebpBtn').addEventListener('click', () => exportAs('image/webp', 'webp', false));
+  $('bgExportJpgBtn').addEventListener('click', () => exportAs('image/jpeg', 'jpg', false));
+  $('bgShareBtn').addEventListener('click', () => exportAs('image/png', 'png', true));
+}
+initBgRemove();
+document.getElementById('bgSendChatBtn').addEventListener('click',async()=>{
+  if(!bgState||!bgState.mask){showSnackbar('Hapus background dulu yaa');return;}
+  bgRender();
+  const blob=await utilCanvasBlob(document.getElementById('bgCanvas'),'image/png',0.92);
+  if(!blob){showSnackbar('Gagal membuat gambar hasil');return;}
+  try{
+    parent.postMessage({type:'sanzzai-bg-result',name:'hapus-background-sanzzai.png',mime:'image/png',size:blob.size,blob},location.origin);
+  }catch(e){
+    const reader=new FileReader();
+    reader.onload=()=>parent.postMessage({type:'sanzzai-bg-result',name:'hapus-background-sanzzai.png',mime:'image/png',size:blob.size,dataUrl:reader.result},location.origin);
+    reader.readAsDataURL(blob);
+  }
+});
+</script>
+</body>
+</html>
