@@ -20661,5 +20661,76 @@ html[data-design] #welcomeCard{padding-top:2vh!important}
 })();
 </script>
 <style id="sz-lucide2">.sz-pill::before{display:none!important}</style>
+
+<script id="sz-nav-fix">
+(function(){
+  function closeDrawer(){var d=document.getElementById('navDrawer'),o=document.getElementById('drawerOverlay');if(d){d.classList.remove('dp-open');d.setAttribute('aria-hidden','true');}if(o){o.style.opacity='0';o.style.pointerEvents='none';}}
+  function show(id){document.querySelectorAll('section[id^="view-"]').forEach(function(v){v.classList.toggle('hidden',v.id!==id);});document.body.classList.toggle('sz-subview',id!=='view-chat');closeDrawer();window.scrollTo(0,0);}
+  document.querySelectorAll('.sz-back-btn').forEach(function(btn){
+    btn.addEventListener('click',function(e){e.stopImmediatePropagation();e.preventDefault();
+      var view=btn.closest('section');
+      if(view&&view.id==='view-settings'&&view.classList.contains('sz-show-panel')){view.classList.remove('sz-show-panel');return;}
+      show('view-chat');
+    },true);
+  });
+  var view=document.getElementById('view-settings');
+  if(view){
+    view.querySelectorAll('.sz-set-list .set-cat').forEach(function(row){
+      row.addEventListener('click',function(){
+        var name=row.querySelector('b').textContent.trim();
+        if(name==='Tampilan'||name==='API Key & Koneksi')return;
+        setTimeout(function(){
+          view.querySelectorAll('.panel').forEach(function(panel){
+            var h=panel.querySelector('h2');var t=h?h.textContent.trim():'';
+            var match=t===name||t.indexOf(name)===0;
+            panel.style.display=match?'block':'none';
+          });
+        },30);
+      });
+    });
+  }
+})();
+</script>
+
+<script id="sz-stats-separate">
+(function(){
+  var view=document.getElementById('view-settings');if(!view)return;
+  view.querySelectorAll('h2').forEach(function(h){
+    if(/Kuota & Statistik/.test(h.textContent)){
+      var block=h.parentElement;
+      var panel=document.createElement('div');panel.className='panel';
+      panel.innerHTML='<h2 class="text-sm font-bold text-slate-900 dark:text-white">Statistik Pemakaian</h2>';
+      block.parentNode.insertBefore(panel,block.nextSibling);
+      panel.appendChild(block);
+    }
+  });
+})();
+</script>
+<style id="sz-util-fix">#view-util *{animation:none!important}</style>
+<style id="sz-range-terracotta">input[type=range]{accent-color:#D97757!important}</style>
+<style id="sz-util-header-fix">#view-util .sz-back-row{display:none!important}#view-util .panel,#view-util [data-util-panel]{opacity:1!important;filter:none!important}</style>
+<script id="sz-kuota-hide">setInterval(function(){document.querySelectorAll("#view-settings h2").forEach(function(h){if(/Kuota/.test(h.textContent))(h.closest(".panel")||h.parentElement).style.display="none";});},600);</script>
+<style>.sz-kuota-panel{display:none!important}</style><script>setInterval(function(){document.querySelectorAll("#view-settings h2").forEach(function(h){if(/Kuota/.test(h.textContent)){var pn=h.closest(".panel");if(pn)pn.classList.add("sz-kuota-panel");}});},400);</script>
+<style id="sz-usage-hide">#usagePanel,.usage-panel{display:none!important}body.sz-show-stats #usagePanel{display:block!important}</style>
+<script>setInterval(function(){document.querySelectorAll("#view-settings h2").forEach(function(h){if(/Kuota/.test(h.textContent)){var el=h;while(el.parentElement&&el.parentElement.id!=="view-settings"&&!el.parentElement.classList.contains("max-w-xl"))el=el.parentElement;el.style.setProperty("display","none","important");}});},300);</script>
+<script>setInterval(function(){var v=document.getElementById("view-settings");if(!v||!v.classList.contains("sz-show-panel"))return;v.querySelectorAll("h2").forEach(function(h){if(/^(Data|Privasi|Tentang|Kuota|Statistik|Ikon|Hemat)/.test(h.textContent.trim())){var el=h;while(el.parentElement&&!el.parentElement.classList.contains("max-w-xl"))el=el.parentElement;el.style.setProperty("display","none","important");}});},300);</script>
+
+<script id="sz-cat-filter">
+(function(){
+  var current=null;
+  document.querySelectorAll('.sz-set-list .set-cat').forEach(function(row){
+    row.addEventListener('click',function(){current=row.querySelector('b').textContent.trim();});
+  });
+  setInterval(function(){
+    var v=document.getElementById('view-settings');if(!v||!current||!v.classList.contains('sz-show-panel'))return;
+    v.querySelectorAll('h2').forEach(function(h){
+      var t=h.textContent.trim();
+      var el=h;while(el.parentElement&&!el.parentElement.classList.contains('max-w-xl'))el=el.parentElement;
+      var show=(t===current)||(current==='Statistik Pemakaian'&&(t.indexOf('Statistik')>=0||t.indexOf('Kuota')>=0))||(current==='Data'&&t==='Data');
+      el.style.setProperty('display',show?'block':'none','important');
+    });
+  },300);
+})();
+</script>
 </body>
 </html>
