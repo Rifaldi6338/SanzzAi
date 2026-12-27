@@ -5617,7 +5617,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <span id="drawerThemeLabel" class="font-semibold text-m3-primary dark:text-m3-primaryDark">Terang</span>
       </button>
       <p class="text-center text-[10px] text-slate-400 dark:text-slate-500">
-        SanzzAI v2.5 · Web build 27 Des 2026 20.11 WIB
+        SanzzAI v2.5 · Web build 27 Des 2026 20.15 WIB
       </p>
     </div>
   </aside>
@@ -6495,7 +6495,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <div class="flex items-center gap-3 mt-3">
           <span class="ai-avatar" style="width:38px;height:38px;border-radius:11px" aria-hidden="true"><svg class="ai-avatar-img" viewBox="0 0 64 64"><use href="#sanzzLogo"></use></svg></span>
           <div>
-            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 27 Des 2026 20.11 WIB</p>
+            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 27 Des 2026 20.15 WIB</p>
             <p class="text-xs" style="color:var(--ink2)">Asisten AI pribadi. Data tersimpan lokal di perangkatmu.</p>
           </div>
         </div>
@@ -17608,7 +17608,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 /* Status izin APK + status sinkron deploy (2026-12-16).
    Panel izin hanya tampil di APK; browser tidak melihat tombol rusak. */
 (function(){
-  var BUILD_LABEL = 'Web build 27 Des 2026 20.11 WIB';
+  var BUILD_LABEL = 'Web build 27 Des 2026 20.15 WIB';
   window.__sanzzBuildLabel = BUILD_LABEL;
   var N = window.SanzzNative;
   function apkVersion(){ try { return N && N.appVersion ? N.appVersion() : ''; } catch(e){ return ''; } }
@@ -20298,5 +20298,90 @@ html[data-design] .sz-price input{flex:1;min-height:44px!important}
   ['navSettingsBtn','navApiKeyBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.addEventListener('click',function(){setTimeout(ensurePanel,80);});});
 })();
 </script>
+
+<style id="sz-warm-claude">
+/* Vonis 2026-12-27: Bawaan gelap hangat, bukan hitam pekat; komposisi Claude */
+html.dark[data-design="sanzz"]{--c60:#171614;--c30:#201E1B;--c30b:#292622;--line:#35312C;--ink:#F2EFE9;--ink2:#A8A29A;--acc:#D97757;--acc2:#C15F3C;--user-bg:#2E2A26;--user-ink:#F2EFE9;--ai-bg:transparent}
+html[data-design="sanzz"]{--acc:#C15F3C;--acc2:#D97757}
+html.dark[data-design="sanzz"] body{background:#171614!important}
+html[data-design="sanzz"] #sendBtn{background:#D97757!important}
+html[data-design="sanzz"] .sz-uh-btn,html[data-design="sanzz"] .util-primary,html[data-design="sanzz"] #saveAllSettingsBtn{background:#D97757!important;color:#FFF7F0!important}
+html[data-design="sanzz"] .welcome-eyebrow,html[data-design="sanzz"] .sz-welcome-head .eyebrow{color:#D97757!important}
+/* Header tengah Claude */
+html[data-design] body>header{display:grid!important;grid-template-columns:44px 1fr 44px;align-items:center}
+html[data-design] body>header>div:first-child{display:contents!important}
+html[data-design] body>header>div:first-child>div:first-of-type{display:none!important}
+html[data-design] #openDrawerBtn{grid-column:1;justify-self:start}
+html[data-design] body>header>div:first-child>div:last-of-type{grid-column:2;justify-self:center;text-align:center}
+html[data-design] #topBarTitle{font-family:Georgia,'Times New Roman',serif!important;font-size:15px!important;font-weight:600!important}
+html[data-design] #topBarTitle::after{content:" ▾";color:var(--ink2);font-size:11px}
+html[data-design] body>header>div:last-child{grid-column:3;justify-self:end}
+html[data-design] #topOverflowBtn{display:none!important}
+/* Banner API key ramping, bukan kartu */
+html[data-design] #missingKeyBanner{background:transparent!important;border:0!important;padding:6px 16px!important;margin-top:4px!important;font-size:12px!important;color:var(--ink2)!important}
+html[data-design] #missingKeyBanner svg{width:15px!important;height:15px!important}
+/* Beranda hero tenang */
+html[data-design] .welcome-actions{display:none!important}
+html[data-design] #quickChipsWrap{display:none!important}
+html[data-design] #welcomeCard{padding-top:9vh!important}
+html[data-design] .sz-welcome-head{gap:12px!important;align-items:center!important}
+html[data-design] #welcomeCard h2{font-family:Georgia,'Times New Roman',serif!important;font-weight:560!important}
+html[data-design] .welcome-tiles{border-radius:12px!important}
+html[data-design] .welcome-tiles .tile,html[data-design] #weatherTile,html[data-design] #quoteTile{min-height:48px!important}
+body.sz-home #chatFooterBar{transform:translateY(-13vh);transition:transform .5s cubic-bezier(.22,1.18,.32,1)}
+#chatFooterBar{transition:transform .5s cubic-bezier(.22,1.18,.32,1)}
+.sz-pills{display:none;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px 16px 0;max-width:680px;margin:0 auto}
+body.sz-home .sz-pills{display:flex}
+.sz-pill{min-height:36px;padding:0 14px;border-radius:999px;border:var(--sz-hair) solid var(--sz-divider);background:var(--c30);color:var(--ink);font-size:12.5px;font-weight:600}
+.sz-pill:active{transform:scale(.97)}
+/* Drawer isi selalu terbaca */
+html[data-design] #navDrawer{background:var(--c30)!important}
+html[data-design] #navDrawer.dp-open .dp-stagger{opacity:1!important}
+/* Nilai kanan + ikon lembut settings/util */
+html[data-design] .set-cat-ic,html[data-design] .ap-menu-ic,html[data-design] .util-tool-ic{background:color-mix(in srgb,var(--acc) 16%,var(--c30b))!important;color:var(--acc)!important}
+</style>
+<script>
+(function(){
+  var footer=document.getElementById('chatFooterBar'),welcome=document.getElementById('welcomeCard'),input=document.getElementById('promptInput');
+  if(footer&&!footer.querySelector('.sz-pills')){
+    var pills=document.createElement('div');pills.className='sz-pills';
+    ['Bantu nulis','Ngoding','Belajar','Ide'].forEach(function(label){
+      var b=document.createElement('button');b.type='button';b.className='sz-pill';b.textContent=label;
+      b.addEventListener('click',function(){if(input){input.value=label==='Ngoding'?'Bantu aku ngoding: ':label==='Belajar'?'Jelasin dengan simpel: ':label==='Ide'?'Kasih aku ide: ':'Bantu aku nulis: ';input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();}});
+      pills.appendChild(b);
+    });
+    footer.appendChild(pills);
+  }
+  function syncHome(){
+    var home=!!(welcome&&welcome.offsetParent!==null&&!welcome.classList.contains('hidden'));
+    document.body.classList.toggle('sz-home',home);
+  }
+  syncHome();setInterval(syncHome,600);
+  if(input)input.addEventListener('focus',function(){document.body.classList.remove('sz-home');});
+})();
+</script>
+
+<style id="sz-warm-fix">
+html[data-design] #topBar>div:first-of-type{display:contents!important}
+html[data-design] #topBar>div:first-of-type>div:first-of-type{display:none!important}
+html[data-design] #topBar>div:first-of-type>div:last-of-type{grid-column:2;justify-self:center;text-align:center}
+html[data-design] #topBar>div:last-of-type{grid-column:3;justify-self:end}
+html[data-design] #welcomeCard{padding-top:5vh!important}
+html[data-design] #shuffleChipsBtn,html[data-design] .shuffle-chips{display:none!important}
+html[data-design] #weatherCityInput,html[data-design] #weatherCityGo,html[data-design] #weatherLocBtn{display:none!important}
+html[data-design] .welcome-tiles{margin-top:22px!important}
+body.sz-home #chatFooterBar{transform:translateY(-7vh)}
+html[data-design] .set-cat,html[data-design] .ap-menu-row,html[data-design] .util-tool-card{animation:none!important;opacity:1!important}
+html[data-design] section[id^="view-"].view-enter{animation:none!important;opacity:1!important}
+</style>
+
+<style id="sz-warm-fix2">
+html[data-design] #quickChipsShuffleBtn{display:none!important}
+html[data-design] .welcome-tiles .wt-row,html[data-design] .welcome-tiles .wt-btn{display:none!important}
+html[data-design] .sz-util-text b{font-size:13.5px!important;line-height:1.2!important}
+html[data-design] .sz-util-text span{font-size:11px!important;line-height:1.25!important;margin-top:1px!important}
+html[data-design] .util-tool-card{overflow:hidden!important}
+</style>
+<style id="sz-warm-fix3">html[data-design] .sz-util-text{display:flex!important;flex-direction:column;justify-content:center;height:34px;min-width:0}html[data-design] .sz-util-text>*{margin:0!important}</style>
 </body>
 </html>
