@@ -5617,7 +5617,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <span id="drawerThemeLabel" class="font-semibold text-m3-primary dark:text-m3-primaryDark">Terang</span>
       </button>
       <p class="text-center text-[10px] text-slate-400 dark:text-slate-500">
-        SanzzAI v2.5 · Web build 27 Des 2026 20.08 WIB
+        SanzzAI v2.5 · Web build 27 Des 2026 20.11 WIB
       </p>
     </div>
   </aside>
@@ -6495,7 +6495,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <div class="flex items-center gap-3 mt-3">
           <span class="ai-avatar" style="width:38px;height:38px;border-radius:11px" aria-hidden="true"><svg class="ai-avatar-img" viewBox="0 0 64 64"><use href="#sanzzLogo"></use></svg></span>
           <div>
-            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 27 Des 2026 20.08 WIB</p>
+            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 27 Des 2026 20.11 WIB</p>
             <p class="text-xs" style="color:var(--ink2)">Asisten AI pribadi. Data tersimpan lokal di perangkatmu.</p>
           </div>
         </div>
@@ -11671,11 +11671,15 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         if (block) state.blocked = block;
         const fr = j && j.candidates && j.candidates[0] && j.candidates[0].finishReason;
         if (fr) state.finishReason = fr;
+        const um = j && j.usageMetadata;
+        if (um && (um.promptTokenCount || um.candidatesTokenCount)) state.usage = { inTok: um.promptTokenCount || 0, outTok: um.candidatesTokenCount || 0 };
       }
       function inspectOpenAI(j, state) {
         if (j && j.error) state.streamError = (typeof j.error === 'string' ? j.error : j.error.message) || 'Error dari provider.';
         const fr = j && j.choices && j.choices[0] && j.choices[0].finish_reason;
         if (fr) state.finishReason = fr;
+        const us = j && j.usage;
+        if (us && (us.prompt_tokens || us.completion_tokens)) state.usage = { inTok: us.prompt_tokens || 0, outTok: us.completion_tokens || 0 };
       }
 
       // History sambungan: snapshot klon (BUKAN referensi pesan streaming,
@@ -11778,7 +11782,7 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         const recordUsage = (outText) => {
           if (usageRecorded) return;
           usageRecorded = true;
-          recordApiUsage(provId, model, usageInTok, estimateTokens(outText || ''));
+          if (state.usage) recordApiUsage(provId, model, state.usage.inTok, state.usage.outTok, true); else recordApiUsage(provId, model, usageInTok, estimateTokens(outText || ''), false);
         };
         let res;
         try { res = await fetch(url, fetchOpts); }
@@ -13741,8 +13745,12 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         let u = null;
         try { u = JSON.parse(safeGetItem(API_USAGE_KEY) || 'null'); } catch (e) {}
         if (!u || u.date !== usageTodayKey()) {
-          u = { date: usageTodayKey(), requests: 0, inTok: 0, outTok: 0, byProvider: {} };
+          const days = (u && u.days) || {};
+          if (u && u.date && u.requests) days[u.date] = { requests: u.requests, inTok: u.inTok, outTok: u.outTok, byProvider: u.byProvider || {} };
+          Object.keys(days).sort().slice(0, Math.max(0, Object.keys(days).length - 14)).forEach((k) => delete days[k]);
+          u = { date: usageTodayKey(), requests: 0, inTok: 0, outTok: 0, byProvider: {}, days };
         }
+        if (!u.days) u.days = {};
         return u;
       }
       function estimateTokens(text) {
@@ -13750,12 +13758,12 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         if (!s) return 0;
         return Math.max(1, Math.ceil(s.length / 4));
       }
-      function recordApiUsage(provId, model, inTok, outTok) {
+      function recordApiUsage(provId, model, inTok, outTok, exact) {
         try {
           const u = apiUsageLoad();
           u.requests += 1; u.inTok += inTok || 0; u.outTok += outTok || 0;
           const p = u.byProvider[provId] || (u.byProvider[provId] = { requests: 0, inTok: 0, outTok: 0, models: {} });
-          p.requests += 1; p.inTok += inTok || 0; p.outTok += outTok || 0;
+          p.requests += 1; p.inTok += inTok || 0; p.outTok += outTok || 0; if (exact) p.exactRequests = (p.exactRequests || 0) + 1;
           const m = p.models[model] || (p.models[model] = { requests: 0, inTok: 0, outTok: 0 });
           m.requests += 1; m.inTok += inTok || 0; m.outTok += outTok || 0;
           safeSetItem(API_USAGE_KEY, JSON.stringify(u));
@@ -17600,7 +17608,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 /* Status izin APK + status sinkron deploy (2026-12-16).
    Panel izin hanya tampil di APK; browser tidak melihat tombol rusak. */
 (function(){
-  var BUILD_LABEL = 'Web build 27 Des 2026 20.08 WIB';
+  var BUILD_LABEL = 'Web build 27 Des 2026 20.11 WIB';
   window.__sanzzBuildLabel = BUILD_LABEL;
   var N = window.SanzzNative;
   function apkVersion(){ try { return N && N.appVersion ? N.appVersion() : ''; } catch(e){ return ''; } }
@@ -20207,5 +20215,88 @@ html[data-design] .set-cat-ic,html[data-design] .ap-menu-ic{width:30px!important
 html[data-design] .set-cat+.set-cat::before,html[data-design] .ap-menu-row+.ap-menu-row::before{left:53px!important;right:12px!important}
 html[data-design] .set-cat small,html[data-design] .ap-menu-row small{display:none!important}
 </style>
+
+<style id="sz-usage-health">
+html[data-design] .sz-uh-row{min-height:52px;display:flex;align-items:center;gap:11px;padding:0 2px;border-bottom:var(--sz-hair) solid var(--sz-divider)}
+html[data-design] .sz-uh-row:last-child{border-bottom:0}
+html[data-design] .sz-uh-main{flex:1;min-width:0}.sz-uh-main b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-design] .sz-uh-main small{display:block;font-size:11.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-design] .sz-uh-val{font-size:12.5px;color:var(--ink2);text-align:right;flex:none}
+html[data-design] .sz-uh-dot{width:9px;height:9px;border-radius:50%;background:var(--ink2);flex:none}
+html[data-design] .sz-uh-dot.ok{background:#34C759}.sz-uh-dot.bad{background:#DC2626}.sz-uh-dot.run{background:#F59E0B}
+html[data-design] .sz-uh-btn{width:100%;min-height:48px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:720;font-size:14px;margin-top:12px}
+html[data-design] .sz-uh-btn:disabled{opacity:.55}
+html[data-design] .sz-price{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--ink2)}
+html[data-design] .sz-price input{flex:1;min-height:44px!important}
+</style>
+<script>
+(function(){
+  var NAMES={gemini:'Gemini',openai:'OpenAI',openrouter:'OpenRouter',custom:'Custom API'};
+  function fmt(n){return Number(n||0).toLocaleString('id-ID')}
+  function todayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function loadUsage(){try{return JSON.parse(localStorage.getItem('sanzzai_api_usage_v1')||'null')||{}}catch(e){return{}}}
+  function price(){var v=parseFloat(localStorage.getItem('sanzzai_token_price_v1')||'0');return isFinite(v)&&v>0?v:0}
+  function cost(tok){var pr=price();return pr?(' · ±Rp'+fmt(Math.round(tok/1000*pr))):''}
+  function statsHtml(){
+    var u=loadUsage(),days=u.days||{},today={requests:u.requests||0,inTok:u.inTok||0,outTok:u.outTok||0,byProvider:u.byProvider||{}};
+    var week={requests:today.requests,inTok:today.inTok,outTok:today.outTok,byProvider:{}};
+    function addProv(dst,src){Object.keys(src||{}).forEach(function(pid){var p=src[pid],d=dst[pid]||(dst[pid]={requests:0,inTok:0,outTok:0,exactRequests:0});d.requests+=p.requests||0;d.inTok+=p.inTok||0;d.outTok+=p.outTok||0;d.exactRequests+=p.exactRequests||0;})}
+    addProv(week.byProvider,today.byProvider);
+    for(var i=1;i<7;i++){var d=new Date();d.setDate(d.getDate()-i);var rec=days[todayKey(d)];if(!rec)continue;week.requests+=rec.requests||0;week.inTok+=rec.inTok||0;week.outTok+=rec.outTok||0;addProv(week.byProvider,rec.byProvider);}
+    var rows=Object.keys(week.byProvider).map(function(pid){var p=week.byProvider[pid],tok=p.inTok+p.outTok,exact=p.requests&&p.exactRequests===p.requests;
+      return '<div class="sz-uh-row"><span class="sz-uh-main"><b>'+(NAMES[pid]||pid)+'</b><small>'+p.requests+' request · masuk '+fmt(p.inTok)+' · keluar '+fmt(p.outTok)+(exact?' · usage asli provider':' · estimasi karakter')+'</small></span><span class="sz-uh-val">'+(exact?'':'±')+fmt(tok)+' token'+cost(tok)+'</span></div>';}).join('');
+    var tt=today.inTok+today.outTok,wt=week.inTok+week.outTok;
+    return '<h2>Statistik Pemakaian</h2><p class="usage-sub">Hari ini ±'+fmt(tt)+' token'+cost(tt)+' dari '+today.requests+' request. 7 hari ±'+fmt(wt)+' token'+cost(wt)+' dari '+week.requests+' request. Data lokal saja; token tanpa usage asli provider dilabeli estimasi karakter.</p>'
+      +(rows||'<p class="usage-sub" style="margin-top:10px">Belum ada pemakaian tercatat.</p>')
+      +'<label class="sz-price"><span>Harga per 1.000 token (Rp)</span><input id="szTokenPrice" type="number" min="0" step="any" inputmode="decimal" value="'+(price()||'')+'" placeholder="0 = gratis / belum diatur"></label>';
+  }
+  function classify(code,err){
+    if(!navigator.onLine)return'Jaringan offline';
+    if(code===401||code===403)return'Key salah / ditolak';
+    if(code===429)return'Kuota habis / rate limit';
+    if(code===404)return'Model tidak ditemukan';
+    if(code>=500)return'Server provider bermasalah ('+code+')';
+    if(code)return'HTTP '+code;
+    return'Jaringan / timeout';
+  }
+  async function testOne(pid,cfg){
+    var key=(cfg.apiKey||'').trim(),model=(cfg.model||'').trim(),t0=performance.now(),res;
+    if(pid==='gemini'){
+      res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model||'gemini-2.5-flash')+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:'OK'}]}],generationConfig:{maxOutputTokens:1,temperature:0}})});
+    }else{
+      var base=pid==='openrouter'?'https://openrouter.ai/api/v1':pid==='custom'?(cfg.baseUrl||'').trim().replace(/\/+$/,''):'https://api.openai.com/v1';
+      if(!base)throw{statusCode:0};
+      res=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:model,messages:[{role:'user',content:'OK'}],max_tokens:1,temperature:0})});
+    }
+    var ms=Math.round(performance.now()-t0);
+    if(!res.ok)throw{statusCode:res.status,ms:ms};
+    return ms;
+  }
+  function ensurePanel(){
+    var view=document.getElementById('view-settings');if(!view)return;
+    var host=view.querySelector('.max-w-xl')||view.firstElementChild;if(!host)return;
+    var panel=document.getElementById('szUsageHealthPanel');
+    if(!panel){panel=document.createElement('div');panel.id='szUsageHealthPanel';panel.className='panel usage-panel';host.appendChild(panel);}
+    panel.innerHTML=statsHtml()+'<h2 style="margin-top:18px">Cek Kesehatan API Key</h2><p class="usage-sub">Satu ketuk mengetes semua provider yang sudah terkonfigurasi dengan request 1 token. Key tidak ditampilkan.</p><div id="szHealthRows"></div><button type="button" class="sz-uh-btn" id="szHealthBtn">Cek Semua Provider</button>';
+    var priceInput=document.getElementById('szTokenPrice');
+    if(priceInput)priceInput.addEventListener('change',function(){localStorage.setItem('sanzzai_token_price_v1',String(parseFloat(priceInput.value)||0));ensurePanel();});
+    var btn=document.getElementById('szHealthBtn');
+    btn.addEventListener('click',async function(){
+      var settings={};try{settings=JSON.parse(localStorage.getItem('sanzzai_android_m3_settings_v3')||'{}')}catch(e){}
+      var providers=settings.providers||{},ids=Object.keys(NAMES).filter(function(pid){return providers[pid]&&(providers[pid].apiKey||'').trim();});
+      var rows=document.getElementById('szHealthRows');
+      if(!ids.length){rows.innerHTML='<p class="usage-sub" style="margin-top:10px">Belum ada provider terkonfigurasi.</p>';return;}
+      btn.disabled=true;btn.textContent='Mengecek…';
+      rows.innerHTML=ids.map(function(pid){return '<div class="sz-uh-row" id="szHealth-'+pid+'"><span class="sz-uh-dot run"></span><span class="sz-uh-main"><b>'+NAMES[pid]+'</b><small>'+((providers[pid].model||'').replace(/[<>&"]/g,''))+'</small></span><span class="sz-uh-val">menunggu…</span></div>';}).join('');
+      for(var i=0;i<ids.length;i++){var pid=ids[i],row=document.getElementById('szHealth-'+pid),dot=row.querySelector('.sz-uh-dot'),val=row.querySelector('.sz-uh-val');val.textContent='mengecek…';
+        try{var ms=await testOne(pid,providers[pid]);dot.className='sz-uh-dot ok';val.textContent='Hidup · '+ms+' ms';}
+        catch(e){dot.className='sz-uh-dot bad';val.textContent='Mati · '+classify(e&&e.statusCode,e)+((e&&e.ms)?' · '+e.ms+' ms':'');}}
+      btn.disabled=false;btn.textContent='Cek Semua Provider';
+    });
+  }
+  ensurePanel();
+  ['navSettingsBtn','navApiKeyBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.addEventListener('click',function(){setTimeout(ensurePanel,80);});});
+})();
+</script>
 </body>
 </html>
