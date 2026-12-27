@@ -5617,7 +5617,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <span id="drawerThemeLabel" class="font-semibold text-m3-primary dark:text-m3-primaryDark">Terang</span>
       </button>
       <p class="text-center text-[10px] text-slate-400 dark:text-slate-500">
-        SanzzAI v2.5 · Web build 27 Des 2026 20.05 WIB
+        SanzzAI v2.5 · Web build 27 Des 2026 20.08 WIB
       </p>
     </div>
   </aside>
@@ -6495,7 +6495,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <div class="flex items-center gap-3 mt-3">
           <span class="ai-avatar" style="width:38px;height:38px;border-radius:11px" aria-hidden="true"><svg class="ai-avatar-img" viewBox="0 0 64 64"><use href="#sanzzLogo"></use></svg></span>
           <div>
-            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 27 Des 2026 20.05 WIB</p>
+            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 27 Des 2026 20.08 WIB</p>
             <p class="text-xs" style="color:var(--ink2)">Asisten AI pribadi. Data tersimpan lokal di perangkatmu.</p>
           </div>
         </div>
@@ -17600,7 +17600,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 /* Status izin APK + status sinkron deploy (2026-12-16).
    Panel izin hanya tampil di APK; browser tidak melihat tombol rusak. */
 (function(){
-  var BUILD_LABEL = 'Web build 27 Des 2026 20.05 WIB';
+  var BUILD_LABEL = 'Web build 27 Des 2026 20.08 WIB';
   window.__sanzzBuildLabel = BUILD_LABEL;
   var N = window.SanzzNative;
   function apkVersion(){ try { return N && N.appVersion ? N.appVersion() : ''; } catch(e){ return ''; } }
@@ -20196,5 +20196,16 @@ html[data-design] .panel,html[data-design] .util-card{border-radius:12px!importa
   }
 })();
 </script>
+
+<style id="sz-row-alignment">
+html[data-design] .util-tool-card{height:54px!important;min-height:54px!important;padding:0 12px!important;gap:11px!important}
+html[data-design] .util-tool-ic{width:32px!important;height:32px!important;border-radius:9px!important}
+html[data-design] .util-tool-card+.util-tool-card::before{left:55px!important;right:12px!important}
+html[data-design] .sz-util-text span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-design] .set-cat,html[data-design] .ap-menu-row{height:52px!important;min-height:52px!important;padding:0 12px!important;gap:11px!important}
+html[data-design] .set-cat-ic,html[data-design] .ap-menu-ic{width:30px!important;height:30px!important}
+html[data-design] .set-cat+.set-cat::before,html[data-design] .ap-menu-row+.ap-menu-row::before{left:53px!important;right:12px!important}
+html[data-design] .set-cat small,html[data-design] .ap-menu-row small{display:none!important}
+</style>
 </body>
 </html>
