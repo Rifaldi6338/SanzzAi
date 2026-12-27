@@ -5617,7 +5617,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <span id="drawerThemeLabel" class="font-semibold text-m3-primary dark:text-m3-primaryDark">Terang</span>
       </button>
       <p class="text-center text-[10px] text-slate-400 dark:text-slate-500">
-        SanzzAI v2.5 · Web build 27 Des 2026 20.01 WIB
+        SanzzAI v2.5 · Web build 27 Des 2026 20.05 WIB
       </p>
     </div>
   </aside>
@@ -6495,7 +6495,7 @@ try { var __a = JSON.parse(localStorage.getItem('sanzzai_appearance_v1') || 'nul
         <div class="flex items-center gap-3 mt-3">
           <span class="ai-avatar" style="width:38px;height:38px;border-radius:11px" aria-hidden="true"><svg class="ai-avatar-img" viewBox="0 0 64 64"><use href="#sanzzLogo"></use></svg></span>
           <div>
-            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 27 Des 2026 20.01 WIB</p>
+            <p class="text-sm font-bold">SanzzAI v2.5 · Web build 27 Des 2026 20.05 WIB</p>
             <p class="text-xs" style="color:var(--ink2)">Asisten AI pribadi. Data tersimpan lokal di perangkatmu.</p>
           </div>
         </div>
@@ -17600,7 +17600,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 /* Status izin APK + status sinkron deploy (2026-12-16).
    Panel izin hanya tampil di APK; browser tidak melihat tombol rusak. */
 (function(){
-  var BUILD_LABEL = 'Web build 27 Des 2026 20.01 WIB';
+  var BUILD_LABEL = 'Web build 27 Des 2026 20.05 WIB';
   window.__sanzzBuildLabel = BUILD_LABEL;
   var N = window.SanzzNative;
   function apkVersion(){ try { return N && N.appVersion ? N.appVersion() : ''; } catch(e){ return ''; } }
@@ -20113,6 +20113,88 @@ html[data-design="terminal"] #chatForm{grid-template-columns:40px minmax(0,1fr) 
 
 })();
 
+</script>
+
+<style id="sz-claude-corrections">
+/* Koreksi wireframe Claude 2026-12-27: radius tegas, skala ringkas, drawer setengah layar */
+html[data-design]{--sz-group:12px;--sz-ctl:10px;--sz-row:48px}
+html[data-design] body>header{min-height:52px!important}
+html[data-design] #openDrawerBtn,html[data-design] #newChatTopBtn,html[data-design] #topOverflowBtn{width:40px!important;height:40px!important}
+html[data-design] #openDrawerBtn svg,html[data-design] #newChatTopBtn svg,html[data-design] #topOverflowBtn svg{width:20px!important;height:20px!important}
+html[data-design] #topBarTitle{font-size:14px!important}
+html[data-design] .bubble-user{border-radius:16px 16px 5px 16px!important;font-size:13.5px!important;padding:9px 12px!important}
+html[data-design] .ai-block,html[data-design] .bubble-ai{font-size:13.5px!important;line-height:1.62!important}
+html[data-design] #chatForm{grid-template-columns:36px minmax(0,1fr) 36px!important;border-radius:16px!important;padding:5px!important}
+html[data-design] #attachBtn{width:36px!important;height:36px!important}
+html[data-design] #sendBtn{width:32px!important;height:32px!important;min-width:32px!important;margin:2px!important}
+html[data-design] #promptInput{font-size:14px!important;min-height:36px!important}
+html[data-design] #welcomeCard h2{font-size:25px!important;line-height:1.18!important}
+html[data-design] .sz-welcome-head .welcome-mochi,html[data-design] .sz-welcome-head .pin-mochi{width:42px!important;height:42px!important;flex-basis:42px!important}
+html[data-design] .welcome-action,html[data-design] .quick-chip{min-height:48px!important}
+html[data-design] #attachMenu,html[data-design] #topOverflowMenu{width:min(248px,calc(100vw - 24px))!important;border-radius:16px!important}
+html[data-design] #attachMenu button,html[data-design] #templatesBtn{min-height:46px!important;border-radius:10px!important}
+html[data-design] .ov-item{min-height:46px!important;border-radius:10px!important}
+html[data-design] .artifact-panel,html[data-design] .templates-sheet{border-radius:20px 20px 0 0!important}
+/* Drawer Claude: persis setengah layar, daftar polos */
+html[data-design] #navDrawer{width:50vw!important;max-width:50vw!important;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))!important;border-radius:0 14px 14px 0!important}
+@media (min-width:570px){html[data-design] #navDrawer{width:50vw!important;max-width:50vw!important}}
+html[data-design] #catDock{display:none!important}
+html[data-design] .dp-head{padding:2px 2px 8px!important;gap:8px!important}
+html[data-design] .dp-logo{width:28px!important;height:28px!important;border-radius:8px!important}
+html[data-design] .dp-brand h2{font-family:Georgia,'Times New Roman',serif!important;font-size:17px!important;font-weight:600!important}
+html[data-design] .dp-status{display:none!important}
+html[data-design] #closeDrawerBtn{width:36px!important;height:36px!important}
+html[data-design] .dp-actions{display:flex!important;flex-direction:column!important;gap:6px!important}
+html[data-design] .dp-search{min-height:40px!important;border-radius:10px!important}
+html[data-design] #drawerNewChatBtn{min-height:44px!important;border-radius:10px!important;justify-content:flex-start!important;padding:0 12px!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important}
+html[data-design] .dp-group{background:transparent!important;border:0!important;border-radius:0!important;margin:0 0 8px!important;overflow:visible!important}
+html[data-design] .nav-group-label{padding:10px 10px 5px!important;font-size:11px!important}
+html[data-design] #navChatBtn,html[data-design] #navCodeBtn,html[data-design] #navSpeedBtn,html[data-design] #navApiKeyBtn,html[data-design] #navAppearanceBtn{display:none!important}
+html[data-design] .nav-item{min-height:44px!important;padding:0 10px!important;border-radius:10px!important;font-size:13.5px!important;gap:10px!important}
+html[data-design] .nav-item svg{width:18px!important;height:18px!important}
+html[data-design] .session-item{min-height:48px!important;padding:7px 10px!important;border-radius:10px!important}
+html[data-design] .dp-foot{border-top:var(--sz-hair) solid var(--sz-divider)!important;padding-top:8px!important}
+html[data-design] #drawerThemeToggleBtn{display:none!important}
+html[data-design] .sz-profile-row{display:flex;align-items:center;gap:9px;width:100%;padding:6px 4px;color:var(--ink);text-align:left;background:transparent;border:0}
+html[data-design] .sz-profile-ava{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:750;flex:none}
+html[data-design] .sz-profile-txt{flex:1;min-width:0}.sz-profile-txt strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sz-profile-txt small{display:block;font-size:11px;color:var(--ink2)}
+html[data-design] .sz-gear{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink2);flex:none}
+/* Pengaturan + Utilitas rasa Claude: daftar polos, baris seragam */
+html[data-design] .set-cat-list,html[data-design] .ap-menu-list,html[data-design] .util-hub-grid{background:transparent!important;border:0!important;border-radius:0!important;overflow:visible!important}
+html[data-design] .set-cat,html[data-design] .ap-menu-row{min-height:52px!important;border-radius:10px!important}
+html[data-design] .util-tool-card{min-height:54px!important;border-radius:10px!important}
+html[data-design] .panel,html[data-design] .util-card{border-radius:12px!important}
+</style>
+<script>
+(function(){
+  function $(id){return document.getElementById(id)}
+  var actions=document.querySelector('.dp-actions'),search=document.querySelector('.dp-search'),newBtn=$('drawerNewChatBtn');
+  if(actions&&search&&newBtn){actions.appendChild(search);actions.appendChild(newBtn);var sp=newBtn.querySelector('span');if(sp)sp.textContent='Chat baru';}
+  var hist=document.querySelector('.dp-history-head .nav-group-label');
+  if(hist)hist.innerHTML='Terbaru <span id="sessionCountBadge">'+(($('sessionCountBadge')||{}).textContent||'0')+'</span>';
+  var util=$('navUtilHubBtn');
+  if(util&&!$('navCompassBtn')){
+    var comp=util.cloneNode(true);comp.id='navCompassBtn';
+    var label=comp.querySelector('span');if(label)label.textContent='Kompas & kiblat';
+    util.after(comp);
+    comp.addEventListener('click',function(){util.click();setTimeout(function(){var card=document.querySelector('[data-util="kompas"],[data-util-key="kompas"]');if(card)card.click();},180);});
+  }
+  var foot=document.querySelector('.dp-foot');
+  if(foot&&!foot.querySelector('.sz-profile-row')){
+    var row=document.createElement('button');row.type='button';row.className='sz-profile-row';
+    row.innerHTML='<span class="sz-profile-ava">S</span><span class="sz-profile-txt"><strong>Sanzzbd</strong><small>Data lokal</small></span><span class="sz-gear" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></span>';
+    row.addEventListener('click',function(){var b=$('navSettingsBtn');if(b)b.click();});
+    foot.prepend(row);
+  }
+  var input=$('promptInput'),form=$('chatForm');
+  if(input&&form&&!input._szEnterNewline){
+    input._szEnterNewline=true;
+    input.addEventListener('keydown',function(e){
+      if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopPropagation();if(form.requestSubmit)form.requestSubmit();else form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));}
+      else if(e.key==='Enter'){e.stopPropagation();}
+    },true);
+  }
+})();
 </script>
 </body>
 </html>
