@@ -20905,5 +20905,13 @@ document.addEventListener('click',function(e){
   close();
 },true);
 </script>
+
+<style id="sz-blur-layered-util">
+#view-chat{transition:filter .5s cubic-bezier(.22,1,.36,1)}
+body.sz-lp-open #view-chat{filter:blur(10px) saturate(.9)}
+.sz-lp-sheet{animation:sz-sheet-smooth .5s cubic-bezier(.16,1.08,.3,1) both!important;backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+#view-util .util-tool-card,#view-util .util-card{margin:0 16px 10px!important;padding:14px!important;display:flex!important;align-items:center!important;gap:12px!important}
+#view-util .util-tool-card b,#view-util .util-card b{font-size:14px!important}
+</style>
 </body>
 </html>
