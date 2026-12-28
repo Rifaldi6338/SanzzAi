@@ -1825,13 +1825,6 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&wrap.classList.contains('open'))$('brClose').click()});
  function openBrowser(url){wrap.classList.add('open');render();if(url)go(url)}
  window.__szBrowser=openBrowser;
- // Drawer nav: Browser
- var tries=0;(function addNav(){var nav=document.querySelector('.drawer-nav');
-  if(nav&&!document.getElementById('navBrowser')){var b=document.createElement('button');b.id='navBrowser';
-   b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg>Browser';
-   var set=document.getElementById('navSet');if(set)nav.insertBefore(b,set);else nav.appendChild(b);
-   b.onclick=function(){document.body.classList.remove('drawer-open');var nat=window.SanzzNative||window.SanzzNative24;if(nat&&nat.openBrowser){try{nat.openBrowser('https://www.bing.com/');return}catch(e){}}openBrowser('https://www.bing.com/')};return}
-  if(++tries<40)setTimeout(addNav,150)})();
  render();
 })();
 </script>
@@ -2320,7 +2313,7 @@ body.sz-low .view.on{animation-duration:.36s}
   prompt.addEventListener('input',saveDraft);
   var composer=$id('composer');
   if(composer)composer.addEventListener('submit',function(){
-   delete drafts[draftKey()];delete drafts.__new__;saveDrafts();
+   delete drafts[draftKey()];saveDrafts();
    setTimeout(function(){pruneDrafts();syncProvider()},0);
   },true);
   document.addEventListener('click',function(e){
@@ -3085,7 +3078,7 @@ header,#composerWrap{flex:0 0 auto!important}
  window.addEventListener('scroll',lock,{passive:true});
  document.addEventListener('touchmove',function(e){
   var t=e.target;
-  var sc=t&&t.closest?t.closest('#main,#drawer .hist,#szPick,#szBrTabs,#szBrStart,#szBrSheet,#szPlusSheet,#sheet,#szConfirm,.sz-art-body,.sz-attach-body,textarea,pre,input[type=range]'):null;
+  var sc=t&&t.closest?t.closest('#main,#drawer .hist,#szPick,#szBrTabs,#szBrStart,#szBrSheet,#szPlusSheet,#sheet,#szConfirm,.sz-art-body,.sz-attach-body,textarea,pre,input[type=range],button,a,input,select,label,[role=button],#szBrWrap,#szArtWrap,#szLinkWrap,#szAttachWrap,#sz404Wrap,#szPickWrap,#sheetWrap,#composerWrap,header'):null;
   if(!sc)e.preventDefault();
  },{passive:false});
  lock();
@@ -3193,4 +3186,105 @@ pre.sz-scrolling::-webkit-scrollbar-thumb,pre:hover::-webkit-scrollbar-thumb,
  },true);
 })();
 </script>
+
+<style id="sz-fix-v32">
+/* v32: composer di atas scrim menu tambah (kirim + x selalu bisa diketuk),
+   sheet tambah tetap di atas composer, tombol turun hanya chat aktif */
+#composerWrap{position:relative;z-index:60}
+#szPlusSheet{z-index:62}
+#send,#attachBtn{position:relative;z-index:61;pointer-events:auto}
+#downBtn{animation:none!important}
+.sz-draft-badge{display:inline-grid;place-items:center;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:750;color:#D8F1FF;background:rgba(10,132,255,.55);border:1px solid rgba(160,215,255,.55);vertical-align:middle}
+</style>
+<script id="sz-fix-v32-js">(function(){
+ var main=document.getElementById('main'),db=document.getElementById('downBtn'),prompt=document.getElementById('prompt');
+ /* Tombol scroll bawah: HANYA chat aktif, tanpa drawer/overlay/browser */
+ function overlayOpen(){
+  return document.body.classList.contains('drawer-open')
+   ||document.querySelector('#szBrWrap.open,#sheetWrap.on,#szPickWrap.on,#szArtWrap.on,#szLinkWrap.open,#szAttachWrap.on,#sz404Wrap.on,#szConfirm.on,#szPlusSheet.on');
+ }
+ function syncDown(){
+  if(!main||!db)return;
+  var chat=document.getElementById('view-chat');
+  var aktif=chat&&chat.classList.contains('on')&&!overlayOpen();
+  var jauh=main.scrollHeight-main.scrollTop-main.clientHeight>240;
+  db.classList.toggle('sz-show',!!(aktif&&jauh));
+  db.style.pointerEvents=(aktif&&jauh)?'auto':'none';
+ }
+ if(main&&db){
+  main.addEventListener('scroll',syncDown,{passive:true});
+  document.addEventListener('click',function(){setTimeout(syncDown,0);setTimeout(syncDown,380)},true);
+  if(window.MutationObserver){
+   var mo=new MutationObserver(function(){syncDown()});
+   mo.observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
+  }
+  window.addEventListener('resize',syncDown);
+  setInterval(syncDown,600);
+  syncDown();
+ }
+ /* Draf per chat: simpan juga saat APK ditutup/dipindah, badge chat baru */
+ function draftKey(){try{return activeId||'__new__'}catch(e){return '__new__'}}
+ function saveDraftNow(){
+  if(!prompt)return;
+  var drafts={};try{drafts=JSON.parse(localStorage.getItem('sanzzai_drafts_v1'))||{}}catch(e){}
+  if(prompt.value)drafts[draftKey()]=prompt.value;else delete drafts[draftKey()];
+  try{localStorage.setItem('sanzzai_drafts_v1',JSON.stringify(drafts))}catch(e){}
+  syncNewBadge(drafts);
+ }
+ function syncNewBadge(drafts){
+  if(!drafts){try{drafts=JSON.parse(localStorage.getItem('sanzzai_drafts_v1'))||{}}catch(e){drafts={}}}
+  var btn=document.getElementById('drawerNew');if(!btn)return;
+  var badge=btn.querySelector('.sz-draft-badge');
+  if(drafts.__new__){
+   if(!badge){badge=document.createElement('span');badge.className='sz-draft-badge';badge.textContent='Draf';btn.appendChild(badge)}
+  }else if(badge)badge.remove();
+ }
+ if(prompt){
+  prompt.addEventListener('input',saveDraftNow);
+  prompt.addEventListener('blur',saveDraftNow);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveDraftNow()});
+  window.addEventListener('pagehide',saveDraftNow);
+  window.addEventListener('beforeunload',saveDraftNow);
+  syncNewBadge();
+  setInterval(function(){syncNewBadge()},900);
+ }
+ window.__szSyncDown=syncDown;window.__szSaveDraftNow=saveDraftNow;
+})();
+</script>
+
+<style id="sz-fix-v33">
+/* v33 hierarki lapisan: composer(60) < sheet tambah(62) < scrim drawer(63) < drawer(64).
+   Scrim menu tambah tetap 58 di bawah composer supaya kirim + x selalu bisa diketuk
+   saat sheet tambah terbuka; drawer+scrim-nya menutup composer sepenuhnya. */
+#drawerScrim{z-index:63}
+#drawer{z-index:64}
+.sz-sbar{z-index:65}
+#toast{z-index:66}
+/* Scrim menu tambah nempel di body (di luar #shell z1) jadi z58-nya tetap
+   menutupi composer walau composer z60 di dalam shell. Dim-nya dipertahankan
+   tapi sentuhan diteruskan; klik di luar sheet ditangani JS v33 di bawah,
+   jadi kirim + x (attach) beneran bisa diketuk saat sheet terbuka. */
+#szPlusScrim.on{pointer-events:none}
+/* Baris Chat baru: ikon plus kaca di kanan, senada ikon kotak lain */
+#drawerNew::after{content:"+";margin-left:auto;flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;border-radius:9px;font-size:18px;font-weight:350;line-height:1;color:#D8F1FF;background:linear-gradient(165deg,rgba(10,132,255,.38),rgba(10,132,255,.18));border:1px solid rgba(160,215,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(10,132,255,.28)}
+html[data-theme="light"] #drawerNew::after{color:#0A5FD6;background:linear-gradient(165deg,rgba(10,132,255,.20),rgba(10,132,255,.10));border-color:rgba(10,110,230,.35)}
+</style>
+<script id="sz-fix-v33-js">(function(){
+ /* Klik di luar sheet tambah = tutup + jangan tembus ke konten belakang.
+    Klik di dalam composer (kirim, x/attach, textarea, chip) diteruskan. */
+ document.addEventListener('click',function(e){
+  var sheet=document.getElementById('szPlusSheet');
+  if(!sheet||!sheet.classList.contains('on'))return;
+  var t=e.target;
+  if(t.closest&&t.closest('#szPlusSheet,#attachBtn'))return;
+  if(t.closest&&t.closest('#composerWrap')){
+   var send=t.closest('#send'),prompt=document.getElementById('prompt');
+   if(send&&prompt&&prompt.value.trim()&&window.__szPlusSheet)window.__szPlusSheet.close();
+   return;
+  }
+  e.preventDefault();e.stopPropagation();
+  if(window.__szPlusSheet)window.__szPlusSheet.close();
+ },true);
+})();</script>
+<script id="sz-fix-v34">/* Browser dihapus dari drawer; pintasan ikon native + panel link tetap */(function(){function kill(){var b=document.getElementById('navBrowser');if(b)b.remove()}kill();new MutationObserver(kill).observe(document.documentElement,{childList:true,subtree:true})})();</script>
 </body></html>
