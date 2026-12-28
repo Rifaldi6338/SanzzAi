@@ -129,7 +129,7 @@ const $=id=>document.getElementById(id);
 const LS={s:'sanzzai_android_m3_sessions_v3',a:'sanzzai_android_m3_active_session_v3',set:'sanzzai_android_m3_settings_v3'};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let sessions=load(LS.s,[]),activeId=localStorage.getItem(LS.a),settings=Object.assign({provider:'gemini',apiKey:'',model:'gemini-flash-latest',system:'Kamu SanzzAI, asisten yang membantu dengan jelas dan ringkas.',temp:.7,pinHash:'',stream:true,baseUrl:'',webSearch:true},load(LS.set,{}));
+let sessions=load(LS.s,[]),activeId=localStorage.getItem(LS.a),settings=Object.assign({provider:'gemini',apiKey:'',model:'gemini-flash-latest',system:'Kamu SanzzAI, asisten yang membantu dengan jelas dan ringkas.',temp:.7,pinHash:'',stream:true,baseUrl:'',webSearch:false},load(LS.set,{}));
 let editing=null;
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -172,24 +172,26 @@ async function act(kind,i){const s=active(),m=s.messages[i];
 
 function recordUsage(tokens){const u=load('sanzzai_api_usage_v1',{});const d=new Date().toISOString().slice(0,10);u[d]=u[d]||{};u[d][settings.provider]=(u[d][settings.provider]||0)+tokens;save('sanzzai_api_usage_v1',u)}
 window.__szLastSources=[];window.__szLastWebNote='';
-function szWebOn(maxTok){return settings.webSearch!==false&&!window.__szNoWebOnce&&maxTok!==1&&(settings.provider==='gemini'||settings.provider==='openai')}
+function szWebWanted(hist){if(window.__szWebOnce)return true;const last=[...(hist||[])].reverse().find(m=>m.role==='user');return !!last&&/\b(cari web|cari di internet|cek internet|di internet|internet|terbaru|cuaca|skor|berita|harga|jadwal|kurs|gempa|hasil pertandingan|live score)\b/i.test(last.content||'')}
+function szWebOn(maxTok,hist){return !window.__szNoWebOnce&&maxTok!==1&&(settings.provider==='gemini'||settings.provider==='openai')&&szWebWanted(hist)}
 function szAddSource(list,title,url){if(!url||!/^https?:\/\//.test(url))return;if(list.some(x=>x.url===url))return;list.push({title:title||url,url:url})}
-async function szErr(r,label){let t='';try{t=await r.text()}catch(e){}let msg='';try{msg=JSON.parse(t).error?.message||''}catch(e){}throw new Error(label+' gagal (HTTP '+r.status+')'+(msg?': '+msg.slice(0,180):''))}
+function szCleanHist(hist){const out=[];for(const m of hist||[]){const c=String(m.content||'').trim();if(!c||c==='…')continue;if(m.role!=='user'&&/^(Gagal:|Tidak ada jawaban\.|API Key belum diatur)/.test(c))continue;const role=m.role==='user'?'user':'assistant';const last=out[out.length-1];if(last&&last.role===role)last.content+='\n\n'+c;else out.push({role,content:c})}while(out.length&&out[0].role!=='user')out.shift();while(out.length&&out[out.length-1].role!=='user')out.pop();return out}
+async function szErr(r,label){let t='';try{t=await r.text()}catch(e){}let msg='';try{msg=JSON.parse(t).error?.message||''}catch(e){}const e=new Error(r.status===429?'Kuota provider habis (HTTP 429). Coba lagi nanti, atau ganti model/provider di Pengaturan.':r.status===400&&/model turn/i.test(msg)?label+' gagal (HTTP 400): riwayat chat tidak valid, sudah dibersihkan — coba kirim lagi.':label+' gagal (HTTP '+r.status+')'+(msg?': '+msg.slice(0,140):''));e.status=r.status;throw e}
 async function callAI(hist,maxTok,onText){
  if(!settings.apiKey)throw new Error('API Key belum diatur.');
  let full='';
  if(settings.provider==='gemini'){
-  const web=szWebOn(maxTok),srcs=[];window.__szLastSources=[];window.__szLastWebNote=settings.webSearch!==false&&!web&&maxTok!==1?'':'';
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:streamGenerateContent?alt=sse&key=${settings.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:settings.system+(web?'\nGunakan pencarian web untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.':'')}]},contents:hist.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),...(web?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:+settings.temp,...(maxTok?{maxOutputTokens:maxTok}:{})}})});
-  if(!r.ok)await szErr(r,web?'Cari Web Gemini':'Gemini');
+  const web=szWebOn(maxTok,hist),srcs=[];window.__szLastSources=[];window.__szLastWebNote=settings.webSearch!==false&&!web&&maxTok!==1?'':'';
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:streamGenerateContent?alt=sse&key=${settings.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:settings.system+(web?'\nGunakan pencarian web untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.':'')}]},contents:szCleanHist(hist).map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),...(web?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:+settings.temp,...(maxTok?{maxOutputTokens:maxTok}:{})}})});
+  if(!r.ok){if(web&&r.status===429){window.__szNoWebOnce=true;window.__szLastWebNote='Kuota Cari Web habis (429) — jawaban ini tanpa pencarian web.';return callAI(hist,maxTok,onText)}await szErr(r,web?'Cari Web Gemini':'Gemini')}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
    for(const line of buf.split('\n')){if(line.startsWith('data:')){try{const j=JSON.parse(line.slice(5));full+=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';(j.candidates?.[0]?.groundingMetadata?.groundingChunks||[]).forEach(c=>szAddSource(srcs,c.web?.title,c.web?.uri));window.__szLastSources=srcs;onText&&onText(full)}catch(e){}}}
    buf=buf.slice(buf.lastIndexOf('\n')+1)}
- }else if(settings.provider==='openai'&&szWebOn(maxTok)){
+ }else if(settings.provider==='openai'&&szWebOn(maxTok,hist)){
   const srcs=[];window.__szLastSources=[];window.__szLastWebNote='';
-  const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_output_tokens:maxTok}:{}),instructions:settings.system+'\nGunakan web search untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.',input:hist.map(m=>({role:m.role,content:m.content})),tools:[{type:'web_search'}]})});
-  if(!r.ok)await szErr(r,'Cari Web OpenAI (model mungkin tidak mendukung web search)');
+  const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_output_tokens:maxTok}:{}),instructions:settings.system+'\nGunakan web search untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.',input:szCleanHist(hist).map(m=>({role:m.role,content:m.content})),tools:[{type:'web_search'}]})});
+  if(!r.ok){if(r.status===429){window.__szNoWebOnce=true;window.__szLastWebNote='Kuota Cari Web habis (429) — jawaban ini tanpa pencarian web.';return callAI(hist,maxTok,onText)}await szErr(r,'Cari Web OpenAI (model mungkin tidak mendukung web search)')}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
    const lines=buf.split('\n');buf=lines.pop();
@@ -204,7 +206,7 @@ async function callAI(hist,maxTok,onText){
   window.__szLastWebNote=(settings.webSearch!==false&&maxTok!==1&&(settings.provider==='openrouter'||settings.provider==='custom'))?'Cari Web belum didukung untuk '+(settings.provider==='openrouter'?'OpenRouter':'Custom')+' — jawaban ini tanpa pencarian web, info terbaru bisa tidak akurat. Pakai Gemini atau OpenAI untuk Cari Web.':'';
   const base=settings.provider==='custom'?(settings.baseUrl||'').replace(/\/$/,''):settings.provider==='openrouter'?'https://openrouter.ai/api/v1':'https://api.openai.com/v1';
   if(!base)throw new Error('Base URL custom kosong.');
-  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_tokens:maxTok}:{}),messages:[{role:'system',content:settings.system},...hist.map(m=>({role:m.role,content:m.content}))]})});
+  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_tokens:maxTok}:{}),messages:[{role:'system',content:settings.system},...szCleanHist(hist).map(m=>({role:m.role,content:m.content}))]})});
   if(!r.ok)await szErr(r,settings.provider==='openai'?'OpenAI':settings.provider);
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
@@ -219,12 +221,12 @@ async function ask(text,refresh){let s=active();
  if(!refresh)s.messages.push({role:'user',content:text,ts:Date.now()});
  const ai={role:'assistant',content:'…',ts:Date.now()};s.messages.push(ai);s.updatedAt=Date.now();persist();renderChat();renderHist();
  if(!settings.apiKey){ai.content='API Key belum diatur. Buka Pengaturan → API Key & Koneksi untuk menghubungkan provider.';persist();renderChat();return}
- const webAttempt=settings.webSearch!==false&&!window.__szNoWebOnce&&(settings.provider==='gemini'||settings.provider==='openai');
+ const webAttempt=szWebOn(0,s.messages.slice(0,-1));
  try{ai.content='';await callAI(s.messages.slice(0,-1),0,t=>{ai.content=t;let el=document.querySelector('.msg:last-child');if(el&&el.classList.contains('thinking')){if(!t.trim())return;renderChat();el=document.querySelector('.msg:last-child')}if(el){const tn=[...el.childNodes].find(n=>n.nodeType===3);if(tn)tn.textContent=t;else el.insertBefore(document.createTextNode(t),el.querySelector('.acts'))}$('main').scrollTop=$('main').scrollHeight});
   ai.sources=window.__szLastSources||[];ai.webNote=window.__szLastWebNote||'';
-  if(webAttempt&&!ai.sources.length)ai.webNote='Cari Web aktif, tapi provider tidak mengembalikan sumber untuk jawaban ini.';
-  if(!ai.content)ai.content='Tidak ada jawaban.'}catch(e){ai.content='Gagal: '+e.message+(webAttempt?'\n\nCari Web mungkin penyebabnya (model tidak mendukung, kuota pencarian habis, atau jaringan). Kamu bisa coba lagi tanpa web.':'');ai.retryNoWeb=!!webAttempt}
- window.__szNoWebOnce=false;
+  if(webAttempt&&!ai.sources.length&&!ai.webNote)ai.webNote='Cari Web aktif, tapi provider tidak mengembalikan sumber untuk jawaban ini.';
+  if(!ai.content)ai.content='Tidak ada jawaban.'}catch(e){ai.content='Gagal: '+e.message;ai.retryNoWeb=!!webAttempt&&e.status!==429}
+ window.__szNoWebOnce=false;window.__szWebOnce=false;var wc=document.getElementById('szWebChip');if(wc)wc.classList.remove('on');
  persist();renderChat()}
 $('composer').onsubmit=e=>{e.preventDefault();const v=$('prompt').value.trim();if(!v)return;$('prompt').value='';ask(v)};
 $('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('composer').requestSubmit()});
@@ -255,7 +257,7 @@ function settingsPage(cat){const v=$('view-settings');const head=t=>`<button cla
   $('healthBtn').onclick=async()=>{const out=$('healthOut');out.textContent='Mengecek…';const t0=performance.now();
    try{await callAI([{role:'user',content:'ping'}],1,null);out.textContent='Terhubung · '+Math.round(performance.now()-t0)+' ms'}catch(e){out.textContent='Gagal: '+e.message}}}
  const ex=$('exportBtn');if(ex)ex.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(sessions,null,2)],{type:'application/json'}));a.download='sanzzai-chat.json';a.click()};
- const cl=$('clearBtn');if(cl)cl.onclick=()=>{if(confirm('Hapus semua chat?')){sessions=[];activeId=null;persist();toast('Chat dihapus');settingsHome()}}}
+ const cl=$('clearBtn');if(cl)cl.onclick=async()=>{if(await szConfirm('Hapus semua chat?','Semua riwayat chat di HP ini dihapus.','Hapus')){sessions=[];activeId=null;persist();toast('Chat dihapus');settingsHome()}}}
 $('openSettings').onclick=()=>{document.body.classList.remove('drawer-open');settingsHome()};
 async function hash(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('sanzzai:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let pinBuf='';
@@ -359,7 +361,7 @@ body.thinking .orb{animation:orbThink .9s ease-in-out infinite}
  var obs=new MutationObserver(function(){var k=document.getElementById('fKey');if(k&&!k.dataset.eye){k.dataset.eye='1';var b=document.createElement('button');b.type='button';b.textContent='Lihat kunci';b.className='back';b.onclick=function(){k.type=k.type==='password'?'text':'password';b.textContent=k.type==='password'?'Lihat kunci':'Sembunyikan kunci'};k.after(b)}});
  obs.observe(document.body,{childList:true,subtree:true});
  // hapus pakai konfirmasi
- document.addEventListener('click',function(e){var t=e.target;if(t&&/Hapus/.test(t.textContent||'')&&t.closest('#sheet')){if(!confirm('Hapus pesan ini?')){e.stopImmediatePropagation();e.preventDefault()}}},true);
+ document.addEventListener('click',function(e){var t=e.target;if(t&&/Hapus/.test(t.textContent||'')&&t.closest('#sheet')){if(window.__szDelOk){window.__szDelOk=false;return}e.stopImmediatePropagation();e.preventDefault();szConfirm('Hapus pesan ini?','Pesan ini dihapus dari chat.','Hapus').then(function(ok){if(ok){window.__szDelOk=true;t.click()}})}},true);
  // pratinjau lampiran
  var ai=document.getElementById('attachInput'),pv=document.getElementById('attachPrev');
  if(ai&&pv){ai.addEventListener('change',function(){pv.innerHTML='';pv.style.display='flex';pv.style.gap='8px';[].forEach.call(ai.files,function(f){if(f.type.startsWith('image/')){var img=document.createElement('img');img.src=URL.createObjectURL(f);img.style.cssText='width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.25)';pv.appendChild(img)}else{var d=document.createElement('div');d.textContent=f.name;d.style.cssText='padding:10px;border-radius:12px;background:rgba(255,255,255,.1);font-size:12px';pv.appendChild(d)}})})}
@@ -963,18 +965,18 @@ header{margin:calc(10px + env(safe-area-inset-top)) 20px 0}
   clearBtn=document.createElement('button');
   clearBtn.id='clearHistBtn';clearBtn.type='button';clearBtn.textContent='Hapus semua riwayat';
   hist.appendChild(clearBtn);
-  clearBtn.onclick=function(){
+  clearBtn.onclick=async function(){
    if(!sessions.length)return;
-   if(!confirm('Hapus semua riwayat chat? Tindakan ini tidak bisa dibatalkan.'))return;
+   if(!await szConfirm('Hapus semua riwayat?','Semua riwayat chat dihapus dan tidak bisa dibatalkan.','Hapus semua'))return;
    sessions=[];activeId=null;localStorage.removeItem(LS.a);persist();
    var rl=document.getElementById('homeRecentList');if(rl)rl.innerHTML='<div class="notice">Belum ada chat</div>';
    renderHist();show('home');renderHome();toast('Semua riwayat dihapus');
   };
  }
  function syncClear(){if(clearBtn)clearBtn.hidden=!sessions.length}
- function deleteChat(id){
+ async function deleteChat(id){
   var s=sessions.find(function(x){return x.id===id});if(!s)return;
-  if(!confirm('Hapus chat "'+s.title+'"?'))return;
+  if(!await szConfirm('Hapus chat ini?','"'+s.title+'" dihapus dari riwayat.','Hapus'))return;
   sessions=sessions.filter(function(x){return x.id!==id});
   if(activeId===id){activeId=null;localStorage.removeItem(LS.a);show('home');renderHome()}
   persist();renderHist();toast('Chat dihapus');
@@ -1341,7 +1343,7 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
    var val=parseFloat(String(e.target.value).replace(',','.'))||0;
    localStorage.setItem('sanzzai_token_price_v1',val);renderStats(v);toast('Harga token disimpan')});
   $id('szResetStats').onclick=function(){
-   if(confirm('Hapus semua statistik token?')){localStorage.removeItem('sanzzai_api_usage_v1');renderStats(v);toast('Statistik dihapus')}};
+   szConfirm('Hapus statistik?','Semua statistik token dihapus. Chat tetap aman.','Hapus').then(function(ok){if(ok){localStorage.removeItem('sanzzai_api_usage_v1');renderStats(v);toast('Statistik dihapus')}})};
  }
  function tempLabel(t){return t<=0.2?'Fokus':t<=0.5?'Seimbang':t<=0.8?'Kreatif':'Liar'}
  function seg(id,opts,cur){
@@ -1451,7 +1453,7 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
    Object.assign(settings,old);
   }
   document.getElementById('healthBtn').onclick=check;
-  del.onclick=function(){if(!confirm('Hapus API Key tersimpan? Chat tetap aman.'))return;key.value='';settings.apiKey='';save(LS.set,settings);setState('bad','Kunci dihapus','Tempel kunci baru lalu Simpan');toast('API Key dihapus')};
+  del.onclick=async function(){if(!await szConfirm('Hapus API Key?','Kunci tersimpan dihapus. Chat tetap aman.','Hapus'))return;key.value='';settings.apiKey='';save(LS.set,settings);setState('bad','Kunci dihapus','Tempel kunci baru lalu Simpan');toast('API Key dihapus')};
   if(settings.apiKey)check();else setState('bad','Belum terhubung','Tempel API Key, Simpan, lalu cek koneksi');
  };
 })();</script>
@@ -1551,7 +1553,8 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
   if(!cur)return;
   if(tab==='prev'&&(cur.lang==='html'||cur.lang==='htm'||cur.lang==='svg')){
    var doc=cur.code;
-   if(!/<!doctype html|<html[\s>]/i.test(doc))doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+doc+'</body></html>';
+   if(!/<!doctype html|<html[\s>]/i.test(doc))doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+doc+'
+</body></html>';
    bodyEl.innerHTML='<iframe sandbox="allow-scripts" title="Pratinjau artifak"></iframe>';
    bodyEl.querySelector('iframe').srcdoc=doc;
   }else{
@@ -1827,7 +1830,7 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
   if(nav&&!document.getElementById('navBrowser')){var b=document.createElement('button');b.id='navBrowser';
    b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg>Browser';
    var set=document.getElementById('navSet');if(set)nav.insertBefore(b,set);else nav.appendChild(b);
-   b.onclick=function(){document.body.classList.remove('drawer-open');openBrowser()};return}
+   b.onclick=function(){document.body.classList.remove('drawer-open');var nat=window.SanzzNative||window.SanzzNative24;if(nat&&nat.openBrowser){try{nat.openBrowser('https://html.duckduckgo.com/html/');return}catch(e){}}openBrowser('https://html.duckduckgo.com/html/')};return}
   if(++tries<40)setTimeout(addNav,150)})();
  render();
 })();
@@ -1945,6 +1948,72 @@ html[data-theme="light"] .sz-danger{color:#D92D20}
   apply(stored());
  };
  window.__szTheme={get:stored,set:set,apply:apply};
+})();
+</script>
+<style id="sz-fix-v20">
+/* Gradasi header & kartu saran: pendar radial elips blur, tanpa tepi keras */
+header{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.09) 55%,rgba(255,255,255,.11))}
+header::before{content:"";position:absolute;left:-18%;right:-18%;top:-70%;height:150%;border-radius:0;background:radial-gradient(ellipse 62% 100% at 50% 0%,rgba(255,255,255,.40),rgba(190,220,255,.18) 42%,rgba(140,200,255,.06) 68%,transparent 100%);filter:blur(10px);pointer-events:none}
+.tile{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.09) 58%,rgba(255,255,255,.11))}
+.tile::after{content:"";position:absolute;left:-18%;right:-18%;top:-52%;height:96%;background:radial-gradient(ellipse 62% 100% at 50% 0%,rgba(255,255,255,.34),rgba(190,220,255,.15) 42%,rgba(140,200,255,.05) 68%,transparent 100%);filter:blur(10px);pointer-events:none}
+html[data-theme="light"] header{background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.58) 55%,rgba(255,255,255,.66))}
+html[data-theme="light"] .tile{background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.54) 58%,rgba(255,255,255,.62))}
+/* Sheet konfirmasi kaca senada */
+#szConfirmScrim{position:fixed;inset:0;background:rgba(4,10,20,.34);backdrop-filter:blur(4px) saturate(120%);-webkit-backdrop-filter:blur(4px) saturate(120%);opacity:0;pointer-events:none;transition:opacity .3s ease;z-index:120}
+#szConfirm{position:fixed;left:20px;right:20px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;padding:14px 18px 18px;border-radius:28px;background:linear-gradient(165deg,rgba(52,66,92,.88),rgba(16,26,44,.92));border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 30px 64px rgba(0,0,0,.5);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);color:#FFF;z-index:121;transform:translateY(24px) scale(.98);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.22,1.18,.32,1),opacity .3s ease;overflow:hidden}
+#szConfirm::before{content:"";position:absolute;left:-18%;right:-18%;top:-52%;height:82%;background:radial-gradient(ellipse 62% 100% at 50% 0%,rgba(255,255,255,.42),rgba(190,220,255,.20) 42%,rgba(140,200,255,.07) 68%,transparent 100%);filter:blur(10px);pointer-events:none}
+#szConfirm.on,#szConfirmScrim.on{opacity:1;pointer-events:auto}
+#szConfirm.on{transform:none}
+#szConfirm .grab{width:38px;height:5px;border-radius:99px;background:rgba(255,255,255,.45);margin:0 auto 14px;position:relative}
+#szConfirm h3{margin:0 0 6px;font-size:17px;position:relative}
+#szConfirm p{margin:0 0 16px;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.78);position:relative}
+#szConfirm .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative}
+#szConfirm button{min-height:48px;border-radius:16px;font-size:14.5px;font-weight:700;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.13);color:#FFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+#szConfirm button.danger{background:linear-gradient(180deg,rgba(255,105,97,.92),rgba(224,49,49,.92));border-color:rgba(255,180,175,.55)}
+#szConfirm button:active{transform:scale(.97)}
+html[data-theme="light"] #szConfirm{background:linear-gradient(165deg,rgba(252,254,255,.94),rgba(232,242,252,.92));color:#10233B}
+html[data-theme="light"] #szConfirm p{color:rgba(16,35,59,.7)}
+html[data-theme="light"] #szConfirm button{background:rgba(255,255,255,.75);color:#10233B;border-color:rgba(16,35,59,.14)}
+html[data-theme="light"] #szConfirm button.danger{color:#FFF}
+</style>
+<script id="sz-fix-v20-js">(function(){
+ var scrim=document.createElement('div');scrim.id='szConfirmScrim';
+ var box=document.createElement('div');box.id='szConfirm';box.setAttribute('role','alertdialog');
+ box.innerHTML='<div class="grab"></div><h3 id="szConfirmTitle"></h3><p id="szConfirmMsg"></p><div class="row2"><button type="button" id="szConfirmNo">Batal</button><button type="button" class="danger" id="szConfirmYes">Hapus</button></div>';
+ document.body.appendChild(scrim);document.body.appendChild(box);
+ var resolveFn=null;
+ function close(v){box.classList.remove('on');scrim.classList.remove('on');if(resolveFn){var r=resolveFn;resolveFn=null;r(v)}}
+ window.szConfirm=function(title,msg,okLabel){
+  return new Promise(function(res){
+   if(resolveFn)close(false);
+   resolveFn=res;
+   document.getElementById('szConfirmTitle').textContent=title;
+   document.getElementById('szConfirmMsg').textContent=msg||'';
+   document.getElementById('szConfirmYes').textContent=okLabel||'Hapus';
+   requestAnimationFrame(function(){scrim.classList.add('on');box.classList.add('on')});
+  });
+ };
+ document.getElementById('szConfirmNo').onclick=function(){close(false)};
+ document.getElementById('szConfirmYes').onclick=function(){close(true)};
+ scrim.onclick=function(){close(false)};
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('on'))close(false)});
+})();
+</script>
+
+<style id="sz-webexplicit-v21">
+#szWebChip{margin-left:8px;min-height:36px;padding:0 13px;border-radius:99px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.10);color:inherit;font-size:12.5px;font-weight:650;box-shadow:inset 0 1px 0 rgba(255,255,255,.30)}
+#szWebChip.on{background:rgba(10,132,255,.88);border-color:rgba(160,215,255,.7);color:#FFF}
+html[data-theme="light"] #szWebChip{background:rgba(255,255,255,.65);border-color:rgba(16,35,59,.14)}
+html[data-theme="light"] #szWebChip.on{background:#0A84FF;color:#FFF}
+</style>
+<script id="sz-webexplicit-v21-js">(function(){
+ var row=document.querySelector('.comp-row');if(!row||document.getElementById('szWebChip'))return;
+ var b=document.createElement('button');b.type='button';b.id='szWebChip';b.textContent='Cari Web';
+ b.title='Cari web hanya untuk pesan berikutnya';
+ b.onclick=function(){window.__szWebOnce=!window.__szWebOnce;b.classList.toggle('on',!!window.__szWebOnce);toast(window.__szWebOnce?'Cari Web nyala untuk pesan berikutnya':'Cari Web mati')};
+ var send=document.getElementById('send');row.insertBefore(b,send);
+ var obs=new MutationObserver(function(){var d=document.getElementById('szWebDesc');if(d&&d.dataset.explicit!=='1'){d.dataset.explicit='1';d.textContent='Hanya jalan bila kamu menyuruh eksplisit (cari web, internet, terbaru, cuaca, skor…) atau menyalakan chip Cari Web per pesan. Bawaan mati.'}});
+ obs.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
