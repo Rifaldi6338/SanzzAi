@@ -20612,7 +20612,7 @@ html[data-design] #welcomeCard{padding-top:2vh!important}
       var isUser=!!row.querySelector('.bubble-user');
       var bubble=row.querySelector('.bubble-user')||row;var text=(bubble.textContent||'').trim().replace(/\d{2}[.:]\d{2}\s*$/,'').trim().slice(0,80);
       sheet=document.createElement('div');sheet.className='sz-lp-sheet';
-      var items=isUser?['Salin teks','Edit pesan','Kirim ulang','Dengarkan','Bagikan','Pilih teks','Hapus pesan']:['Salin teks','Buat ulang jawaban','Dengarkan','Bagikan','Pilih teks','Hapus pesan'];
+      var items=isUser?['Salin teks','Edit pesan','Bagikan','Pilih teks','Hapus pesan']:['Salin teks','Refresh jawaban','Bagikan','Pilih teks','Hapus pesan'];
       sheet.innerHTML='<div class="sz-lp-preview"></div>'+items.map(function(t){return '<button type="button" class="sz-lp-row'+(t==='Hapus pesan'?' sz-lp-danger':'')+'">'+t+'</button>'}).join('');
       sheet.querySelector('.sz-lp-preview').textContent=text;
       document.body.appendChild(sheet);
@@ -20790,23 +20790,7 @@ button,[role=button]{min-height:44px;min-width:44px}
 .sz-lp-sheet::after{content:"";position:absolute;top:-18px;left:32px;width:9px;height:9px;border-radius:50%;background:#D97757}
 </style>
 
-<script id="sz-lp-line">
-(function(){
-  var obs=new MutationObserver(function(){
-    var sheet=document.querySelector('.sz-lp-sheet');if(!sheet||sheet.querySelector('.sz-lp-svg'))return;
-    var bubble=document.querySelector('.msg-row.sz-lp-active .bubble-user')||document.querySelector('.msg-row.sz-lp-active');
-    if(!bubble)return;
-    var br=bubble.getBoundingClientRect(),sr=sheet.getBoundingClientRect();
-    var x1=br.right-28-sr.left,y1=br.bottom-52-sr.top;
-    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('class','sz-lp-svg');
-    svg.style.cssText='position:absolute;left:0;top:'+y1+'px;width:100%;height:'+Math.abs(y1)+'px;overflow:visible;pointer-events:none;z-index:-1';
-    var mid=Math.abs(y1)/2;svg.innerHTML='<path d="M '+x1+' 0 L '+x1+' '+mid+' L 40 '+mid+' L 40 '+Math.abs(y1)+'" fill="none" stroke="#D97757" stroke-width="1.5"/>';
-    svg.style.position='fixed';svg.style.left=sr.left+'px';svg.style.top=(sr.top+y1)+'px';svg.style.width=sr.width+'px';svg.style.zIndex='1';document.body.appendChild(svg);sheet._svg=svg;
-  });
-  /* observer dimatikan: bikin freeze */
-})();
-</script>
+
 <style id="sz-lp-behind">.sz-lp-sheet{z-index:90}.bubble-user{position:relative;z-index:2}</style>
 <style id="sz-lp-nodot">.sz-lp-sheet::before,.sz-lp-sheet::after{display:none!important}</style>
 
@@ -20897,7 +20881,7 @@ document.addEventListener('click',function(e){
   function close(){sheet.remove();document.body.classList.remove('sz-lp-open');if(row)row.classList.remove('sz-lp-active');}
   if(label.indexOf('Salin')===0){navigator.clipboard&&navigator.clipboard.writeText(text);}
   else if(label.indexOf('Edit')===0){var inp=document.getElementById('promptInput');if(inp){inp.value=text;inp.focus();}}
-  else if(label.indexOf('Kirim ulang')===0||label.indexOf('Buat ulang')===0){var inp2=document.getElementById('promptInput');if(inp2){inp2.value=text;var f=document.getElementById('chatForm');if(f)f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));}}
+  else if(label.indexOf('Buat ulang')===0){var inp2=document.getElementById('promptInput');if(inp2){inp2.value=text;var f=document.getElementById('chatForm');if(f)f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));}}
   else if(label.indexOf('Dengarkan')===0){try{var u=new SpeechSynthesisUtterance(text);u.lang='id-ID';speechSynthesis.speak(u);}catch(_){}}
   else if(label.indexOf('Bagikan')===0){if(navigator.share)navigator.share({text:text});else if(navigator.clipboard)navigator.clipboard.writeText(text);}
   else if(label.indexOf('Pilih')===0){if(row){var r=document.createRange();r.selectNodeContents(row);var sel=getSelection();sel.removeAllRanges();sel.addRange(r);}}
@@ -20932,6 +20916,87 @@ document.addEventListener('submit',function(e){
   var bubble=row.querySelector('.bubble-user');if(bubble)bubble.firstChild.textContent=inp.value.trim();
   inp.value='';delete row.dataset.szEditing;
 },true);
+</script>
+
+<style id="sz-final-consolidated">
+/* sheet chat */
+.sz-lp-sheet{position:fixed!important;z-index:120!important;width:238px!important;border-radius:16px!important;background:rgba(41,38,34,.92)!important;backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border:1px solid #35312C!important;box-shadow:0 20px 48px rgba(0,0,0,.38)!important;padding:6px!important;animation:sz-final-in .5s cubic-bezier(.16,1.08,.3,1) both!important;opacity:1!important}
+.sz-lp-sheet::before,.sz-lp-sheet::after{display:none!important}
+@keyframes sz-final-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+#view-chat{transition:filter .5s cubic-bezier(.22,1,.36,1)}
+body.sz-lp-open #view-chat{filter:blur(10px) saturate(.9)}
+.msg-row.sz-lp-active{outline:none!important}
+.msg-row:has(.bubble-user) .msg-actions{display:none!important}
+html[data-design] .msg-actions{opacity:.82!important}
+#sendBtn{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;border-radius:50%!important;flex:0 0 32px!important;aspect-ratio:1!important}
+#chatFooterBar,#promptInput{pointer-events:auto!important}
+#drawerOverlay{pointer-events:none!important}
+#pinLock.hidden,#pinLock[hidden]{display:none!important;pointer-events:none!important}
+#view-settings *,#view-util *{animation:none!important}
+#view-util .util-tool-card,#view-util .util-card{height:auto!important;min-height:64px!important;overflow:visible!important;background:#201E1B!important;border:1px solid #35312C!important;border-radius:12px!important;margin:0 16px 10px!important;padding:14px!important;display:flex!important;align-items:center!important;gap:12px!important;color:#F2EFE9!important;opacity:1!important}
+#view-util b{color:#F2EFE9!important;line-height:1.35!important;display:block!important}
+#view-util small,#view-util p{color:#A8A29A!important;line-height:1.4!important;display:block!important}
+#view-util .sz-back-row{display:flex!important}
+.msg-row{-webkit-touch-callout:none}
+</style>
+<script id="sz-final-consolidated-js">
+(function(){
+  // drawer klik kanan menutup
+  document.addEventListener('click',function(e){
+    var dr=document.getElementById('navDrawer');
+    if(dr&&dr.classList.contains('dp-open')&&!e.target.closest('#navDrawer')){
+      dr.classList.remove('dp-open');dr.setAttribute('aria-hidden','true');
+      var ov=document.getElementById('drawerOverlay');if(ov){ov.style.opacity='0';ov.style.pointerEvents='none';}
+    }
+  },true);
+  // blur sinkron sheet
+  new MutationObserver(function(){
+    document.body.classList.toggle('sz-lp-open',!!document.querySelector('.sz-lp-sheet'));
+  }).observe(document.body,{childList:true});
+  // tekan-tahan HP
+  document.addEventListener('contextmenu',function(e){
+    var row=e.target.closest('.msg-row');if(!row)return;
+    e.preventDefault();row.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  });
+  document.addEventListener('touchstart',function(e){
+    var row=e.target.closest('.msg-row');if(!row)return;
+    row._lp=setTimeout(function(){row.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));},450);
+  },{passive:true});
+  document.addEventListener('touchend',function(e){
+    var row=e.target.closest('.msg-row');if(row&&row._lp)clearTimeout(row._lp);
+  },{passive:true});
+  // aksi sheet berfungsi
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest('.sz-lp-sheet button');if(!btn)return;
+    var sheet=btn.closest('.sz-lp-sheet'),label=btn.textContent.trim();
+    var row=document.querySelector('.msg-row.sz-lp-active');
+    var text=sheet.querySelector('.sz-lp-preview')?sheet.querySelector('.sz-lp-preview').textContent.trim():'';
+    if(label.indexOf('Salin')===0){navigator.clipboard&&navigator.clipboard.writeText(text);}
+    else if(label.indexOf('Edit')===0){if(row)row.dataset.szEditing='1';var i=document.getElementById('promptInput');if(i){i.value=text;i.focus();}}
+    else if(label.indexOf('Refresh')===0){var i2=document.getElementById('promptInput');if(i2){i2.value=text;var f=document.getElementById('chatForm');if(f&&f.requestSubmit)f.requestSubmit();}}
+    else if(label.indexOf('Dengarkan')===0){try{var u=new SpeechSynthesisUtterance(text);u.lang='id-ID';speechSynthesis.speak(u);}catch(_){}}
+    else if(label.indexOf('Bagikan')===0){if(navigator.share)navigator.share({text:text});else if(navigator.clipboard)navigator.clipboard.writeText(text);}
+    else if(label.indexOf('Pilih')===0){if(row){var r=document.createRange();r.selectNodeContents(row);var sel=getSelection();sel.removeAllRanges();sel.addRange(r);}}
+    else if(label.indexOf('Hapus')===0){if(row)row.remove();}
+    sheet.remove();document.body.classList.remove('sz-lp-open');
+    if(row)row.classList.remove('sz-lp-active');
+  },true);
+  // edit pesan terpilih, bukan kirim baru
+  document.addEventListener('submit',function(e){
+    var row=document.querySelector('.msg-row[data-sz-editing="1"]');if(!row)return;
+    var inp=document.getElementById('promptInput');if(!inp||!inp.value.trim())return;
+    e.preventDefault();e.stopImmediatePropagation();
+    var bubble=row.querySelector('.bubble-user');
+    if(bubble&&bubble.firstChild)bubble.firstChild.textContent=inp.value.trim();
+    inp.value='';delete row.dataset.szEditing;
+  },true);
+  // back satu langkah
+  document.addEventListener('click',function(e){
+    var back=e.target.closest('.sz-back-row button,.set-back,.util-back');if(!back)return;
+    var panel=document.querySelector('.set-page.sz-show-panel');
+    if(panel){e.preventDefault();e.stopImmediatePropagation();panel.classList.remove('sz-show-panel');}
+  },true);
+})();
 </script>
 </body>
 </html>
