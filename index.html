@@ -3675,4 +3675,79 @@ body.drawer-open header{margin:0!important;transform:none!important;opacity:1!im
  apply();
 })();
 </script>
+
+<style id="sz-fix-v40">
+/* v40: tombol turun chat aktif saja, scrollbar kanan hilang total,
+   composer selalu bisa diklik/fokus (scrim tertutup tidak menelan sentuhan) */
+.sz-sbar{display:none!important;pointer-events:none!important;opacity:0!important}
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;background:transparent!important}
+*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent!important;border:0!important}
+#main,#drawer .hist{scrollbar-width:none!important}
+#downBtn{position:absolute!important;right:26px!important;bottom:calc(150px + env(safe-area-inset-bottom))!important;z-index:61!important;display:grid!important;place-items:center;width:44px;height:44px;border-radius:50%;opacity:0;visibility:hidden;transform:translateY(14px) scale(.85);pointer-events:none!important;transition:opacity .25s ease,transform .4s cubic-bezier(.32,1.16,.36,1),visibility 0s linear .3s}
+#downBtn.sz-show{opacity:1!important;visibility:visible!important;transform:none;pointer-events:auto!important;transition:opacity .25s ease,transform .4s cubic-bezier(.32,1.16,.36,1),visibility 0s}
+#downBtn:active{transform:scale(.92)}
+#composerWrap{position:relative;z-index:60;pointer-events:auto!important}
+#composer,#prompt,#send,#attachBtn{pointer-events:auto!important}
+#prompt{touch-action:manipulation;-webkit-user-select:text;user-select:text}
+body:not(.drawer-open) #drawerScrim{opacity:0!important;pointer-events:none!important}
+#szPlusScrim:not(.on),#sheetWrap:not(.on),#szPickWrap:not(.on),#szArtWrap:not(.on),#szAttachWrap:not(.on),#sz404Wrap:not(.on),#szLinkWrap:not(.open),#szBrWrap:not(.open),#szConfirm:not(.on),#szConfirmScrim:not(.on),#pin:not(.on){pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){#downBtn{transition:none}}
+</style>
+<script id="sz-fix-v40-js">(function(){
+ var main=document.getElementById('main'),stage=document.getElementById('stage');
+ var prompt=document.getElementById('prompt'),wrap=document.getElementById('composerWrap');
+ /* Scrollbar overlay lama: cabut + jangan biarkan muncul lagi */
+ function killBars(){document.querySelectorAll('.sz-sbar').forEach(function(b){b.remove()})}
+ killBars();
+ if(window.MutationObserver)new MutationObserver(killBars).observe(document.body,{childList:true});
+ /* Tombol turun: ganti node baru supaya observer/interval script lama
+    (v30/v32/v39) yang saling melawan tidak lagi mengendalikan tombol ini */
+ var old=document.getElementById('downBtn'),db=document.createElement('button');
+ db.id='downBtn';db.type='button';db.setAttribute('aria-label','Turun ke bawah');db.textContent='\u2193';
+ if(old)old.remove();
+ if(stage)stage.appendChild(db);else document.body.appendChild(db);
+ var shown=false;
+ function overlayOpen(){
+  return document.body.classList.contains('drawer-open')
+   ||!!document.querySelector('#szBrWrap.open,#sheetWrap.on,#szPickWrap.on,#szArtWrap.on,#szLinkWrap.open,#szAttachWrap.on,#sz404Wrap.on,#szConfirm.on,#szPlusSheet.on,#pin.on');
+ }
+ function sync(){
+  if(!main)return;
+  var chat=document.getElementById('view-chat');
+  var aktif=chat&&chat.classList.contains('on')&&!overlayOpen();
+  var jauh=main.scrollHeight-main.scrollTop-main.clientHeight;
+  if(!aktif||jauh<80)shown=false;else if(jauh>160)shown=true;
+  db.classList.toggle('sz-show',shown);
+  db.style.display='';db.style.pointerEvents=shown?'auto':'none';
+ }
+ if(main){
+  main.addEventListener('scroll',sync,{passive:true});
+  document.addEventListener('click',function(){setTimeout(sync,0);setTimeout(sync,380)},true);
+  window.addEventListener('resize',sync);
+  if(window.MutationObserver){
+   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
+  }
+  setInterval(sync,500);
+  sync();setTimeout(sync,350);setTimeout(sync,1200);
+ }
+ db.addEventListener('click',function(e){
+  e.preventDefault();e.stopPropagation();
+  if(main){main.scrollTo({top:main.scrollHeight,behavior:'smooth'});
+   setTimeout(function(){if(main.scrollHeight-main.scrollTop-main.clientHeight>80)main.scrollTop=main.scrollHeight;sync()},750)}
+  shown=false;db.classList.remove('sz-show');db.style.pointerEvents='none';
+  setTimeout(sync,650);
+ });
+ /* Composer: ketuk di mana saja di kartu ketikan = fokus ke textarea,
+    kecuali tombol/link di dalamnya */
+ if(wrap&&prompt){
+  wrap.addEventListener('click',function(e){
+   var t=e.target;
+   if(t.closest&&t.closest('button,a,input[type=file],select,label'))return;
+   if(document.activeElement!==prompt){try{prompt.focus({preventScroll:true})}catch(err){prompt.focus()}}
+  });
+ }
+ window.__szSyncDownV40=sync;
+})();
+</script>
 </body></html>
