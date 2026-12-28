@@ -20809,5 +20809,23 @@ button,[role=button]{min-height:44px;min-width:44px}
 </script>
 <style id="sz-lp-behind">.sz-lp-sheet{z-index:90}.bubble-user{position:relative;z-index:2}</style>
 <style id="sz-lp-nodot">.sz-lp-sheet::before,.sz-lp-sheet::after{display:none!important}</style>
+
+<script id="sz-lp-touch-fix">
+(function(){
+  document.addEventListener('contextmenu',function(e){
+    var row=e.target.closest('.msg-row');if(!row)return;
+    e.preventDefault();
+    row.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  });
+  document.addEventListener('touchstart',function(e){
+    var row=e.target.closest('.msg-row');if(!row)return;
+    row._lpTimer=setTimeout(function(){row.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));},450);
+  },{passive:true});
+  document.addEventListener('touchend',function(e){
+    var row=e.target.closest('.msg-row');if(row&&row._lpTimer)clearTimeout(row._lpTimer);
+  },{passive:true});
+})();
+</script>
+<style>.msg-row{-webkit-touch-callout:none}</style>
 </body>
 </html>
