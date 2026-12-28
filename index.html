@@ -20887,5 +20887,23 @@ document.addEventListener('click',function(e){
   if(panel){e.preventDefault();e.stopImmediatePropagation();panel.classList.remove('sz-show-panel');}
 },true);
 </script>
+
+<script id="sz-sheet-actions-work">
+document.addEventListener('click',function(e){
+  var btn=e.target.closest('.sz-lp-sheet button');if(!btn)return;
+  var sheet=btn.closest('.sz-lp-sheet');var label=btn.textContent.trim();
+  var row=document.querySelector('.msg-row.sz-lp-active');
+  var text=sheet.querySelector('.sz-lp-preview')?sheet.querySelector('.sz-lp-preview').textContent.trim():'';
+  function close(){sheet.remove();document.body.classList.remove('sz-lp-open');if(row)row.classList.remove('sz-lp-active');}
+  if(label.indexOf('Salin')===0){navigator.clipboard&&navigator.clipboard.writeText(text);}
+  else if(label.indexOf('Edit')===0){var inp=document.getElementById('promptInput');if(inp){inp.value=text;inp.focus();}}
+  else if(label.indexOf('Kirim ulang')===0||label.indexOf('Buat ulang')===0){var inp2=document.getElementById('promptInput');if(inp2){inp2.value=text;var f=document.getElementById('chatForm');if(f)f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));}}
+  else if(label.indexOf('Dengarkan')===0){try{var u=new SpeechSynthesisUtterance(text);u.lang='id-ID';speechSynthesis.speak(u);}catch(_){}}
+  else if(label.indexOf('Bagikan')===0){if(navigator.share)navigator.share({text:text});else if(navigator.clipboard)navigator.clipboard.writeText(text);}
+  else if(label.indexOf('Pilih')===0){if(row){var r=document.createRange();r.selectNodeContents(row);var sel=getSelection();sel.removeAllRanges();sel.addRange(r);}}
+  else if(label.indexOf('Hapus')===0){if(row)row.remove();}
+  close();
+},true);
+</script>
 </body>
 </html>
