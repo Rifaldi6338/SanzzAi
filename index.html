@@ -20877,5 +20877,15 @@ document.addEventListener('click',function(e){
 #view-util b,#view-util strong{color:var(--ink)!important}
 #view-util small,#view-util p{color:var(--ink2)!important}
 </style>
+
+<style id="sz-settings-no-flicker">#view-settings *{animation:none!important;transition:none!important}</style>
+<script id="sz-back-one-step">
+document.addEventListener('click',function(e){
+  var back=e.target.closest('.sz-back-row button,.set-back,.util-back');
+  if(!back)return;
+  var panel=document.querySelector('.set-page.sz-show-panel');
+  if(panel){e.preventDefault();e.stopImmediatePropagation();panel.classList.remove('sz-show-panel');}
+},true);
+</script>
 </body>
 </html>
