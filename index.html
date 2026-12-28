@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>SanzzAI - Chat AI, QR Code & Tools</title>
   <meta name="description" content="SanzzAI: chat AI, QR Code generator &amp; scanner, password aman, dan tools lainnya. Gratis, ringan, jalan di web dan Android." />
   <meta name="google-site-verification" content="OR2ephrzK3zG1nurUDk6ultLZMWIyzDjSvYK8sZa1uc" />
@@ -10168,7 +10168,7 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         const cssArt = artifactSiblings(art, 'css');
         const jsArt = artifactSiblings(art, 'js');
         if (!/<html[\s>]/i.test(doc)) {
-          doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+          doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
             (cssArt ? '<style>' + cssArt.code + '</style>' : '') + '</head><body>' + doc +
             (jsArt ? '<script>' + jsArt.code + '<\/script>' : '') + '</body></html>';
           return doc;
@@ -15348,7 +15348,7 @@ Pengetahuan fitur di bawah HANYA untuk menjawab bila pengguna bertanya soal apli
         const script = js.trim() ? '<script>\n' + js.replace(/<\/script/gi, '<\\/script') + '\n<\/script>' : '';
 
         if (!/<html[\s>]|<!doctype/i.test(html)) {
-          return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+          return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
             hook + style + '</head><body>' + html + script + '</body></html>';
         }
 
@@ -21022,5 +21022,12 @@ document.addEventListener('click',function(e){
   var sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
 },true);
 </script>
+
+<style id="sz-util-text-full-notch">
+#view-util .util-tool-card,#view-util .util-card{align-items:center!important;padding:16px!important}
+#view-util .util-tool-card>div,#view-util .util-card>div{overflow:visible!important}
+#view-util b,#view-util small{line-height:1.5!important;white-space:normal!important;overflow:visible!important}
+body{padding-top:env(safe-area-inset-top)}
+</style>
 </body>
 </html>
