@@ -117,7 +117,7 @@ header{background:rgba(10,11,26,.45);backdrop-filter:blur(22px) saturate(160%);-
 <section class="view" id="view-chat"><div class="date">HARI INI</div><div id="msgs"></div></section>
 <section class="view" id="view-settings"></section>
 </main>
-<div id="composerWrap"><form id="composer"><textarea id="prompt" rows="2" placeholder="Ask SanzzAI…"></textarea><div class="comp-row"><button type="button" class="icon" id="attachBtn" aria-label="Lampiran foto file"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="attachInput" accept="image/*,.pdf,.txt,.md,.doc,.docx" multiple hidden><span class="lbl" id="attachLbl">Chat</span><button id="send" type="submit" aria-label="Kirim">↑</button></div></form></div>
+<div id="composerWrap"><form id="composer"><textarea id="prompt" rows="2" placeholder="Ask SanzzAI…"></textarea><div class="comp-row"><button type="button" class="icon" id="attachBtn" aria-label="Lampiran foto file"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="attachInput" accept="image/*,.pdf,.txt,.md,.doc,.docx" multiple hidden><button id="send" type="submit" aria-label="Kirim">↑</button></div></form></div>
 <div id="drawerScrim"></div>
 <aside id="drawer"><div class="brand">SanzzAI</div><input id="search" placeholder="Cari chat"><button class="row" id="drawerNew">Chat baru</button><div class="hist"><h3>TERBARU</h3><div id="histList"></div></div><div class="profile"><div class="avatar">S</div><div>Sanzzbd<small style="display:block;color:var(--mut)">Data lokal</small></div><button class="icon" id="openSettings" style="margin-left:auto" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/></svg></button></div></aside>
 <div id="sheetWrap"><div id="sheetScrim"></div><div id="sheet"></div></div>
@@ -292,7 +292,7 @@ header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
  try{tiles=JSON.parse(localStorage.getItem('sanzzai_tiles_v1'))||tiles}catch(e){}
  window.__tiles=tiles;
  var ai=document.getElementById('attachInput'),ab=document.getElementById('attachBtn'),al=document.getElementById('attachLbl');
- if(ab&&ai){ab.onclick=function(){ai.click()};ai.onchange=function(){var n=[].map.call(ai.files,function(f){return f.name}).join(', ');al.textContent=n||'Chat';if(n)document.getElementById('prompt').value+= (document.getElementById('prompt').value?'\n':'')+'[Lampiran: '+n+'] '}}
+ if(ab&&ai){ab.onclick=function(){ai.click()};ai.onchange=function(){var n=[].map.call(ai.files,function(f){return f.name}).join(', ');if(al)al.textContent=n||'';if(n)document.getElementById('prompt').value+= (document.getElementById('prompt').value?'\n':'')+'[Lampiran: '+n+'] '}}
 })();
 </script>
 <script id="sz-getar">
@@ -1554,151 +1554,7 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
   if(!cur)return;
   if(tab==='prev'&&(cur.lang==='html'||cur.lang==='htm'||cur.lang==='svg')){
    var doc=cur.code;
-   if(!/<!doctype html|<html[\s>]/i.test(doc))doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+doc+'
-<style id="sz-drawer-blur-v22">
-/* Drawer kaca beneran: opacity cukup + blur hemat, fallback pekat bila WebView tak dukung backdrop-filter */
-#drawer{background:linear-gradient(165deg,rgba(38,50,72,.80),rgba(16,24,40,.86))!important;backdrop-filter:blur(22px) saturate(160%)!important;-webkit-backdrop-filter:blur(22px) saturate(160%)!important;border:1px solid rgba(255,255,255,.30)!important;box-shadow:0 30px 70px rgba(0,0,0,.50),inset 0 1px 0 rgba(255,255,255,.34)!important}
-#drawerScrim{background:rgba(4,8,18,.34)!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-html[data-theme="light"] #drawer{background:linear-gradient(165deg,rgba(248,251,255,.88),rgba(232,242,255,.90))!important;border-color:rgba(255,255,255,.78)!important;box-shadow:0 30px 70px rgba(30,64,110,.34),inset 0 1px 0 #FFF!important}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- #drawer{background:linear-gradient(165deg,rgba(30,42,64,.96),rgba(14,22,38,.97))!important}
- html[data-theme="light"] #drawer{background:rgba(244,249,255,.97)!important}
- #drawerScrim{background:rgba(4,8,18,.45)!important}
-}
-</style>
-
-
-
-<style id="sz-fix-v26">
-/* v26 bug HP: header in-flow (konten tak nyusup di bawah header), panel lebih pekat, logo drawer samar */
-header{position:relative!important;top:auto!important;left:auto!important;right:auto!important;margin:calc(10px + env(safe-area-inset-top)) 20px 0!important;flex:0 0 auto;transition:margin-top .46s var(--sz-spring),opacity .34s ease,transform .46s var(--sz-spring)!important}
-main{padding-top:16px!important}
-body.sz-focus header{margin-top:calc(-58px + env(safe-area-inset-top))!important;transform:none!important;opacity:0;pointer-events:none}
-body.drawer-open header{margin-top:calc(10px + env(safe-area-inset-top))!important;opacity:1;pointer-events:auto}
-#wallpaper::after{background:linear-gradient(180deg,rgba(6,12,22,.42),rgba(6,12,22,.34) 34%,rgba(6,12,22,.44) 68%,rgba(6,12,22,.62))!important}
-#stage{background:rgba(18,26,40,.46)!important;backdrop-filter:blur(28px) saturate(165%)!important;-webkit-backdrop-filter:blur(28px) saturate(165%)!important}
-.tile,.row,.notice{background:linear-gradient(180deg,rgba(22,32,50,.58),rgba(16,24,40,.50))!important;backdrop-filter:blur(20px) saturate(155%)!important;-webkit-backdrop-filter:blur(20px) saturate(155%)!important}
-.tile.sel,.row:active{background:linear-gradient(180deg,rgba(30,80,150,.62),rgba(16,44,92,.56))!important}
-.msg:not(.user){background:linear-gradient(180deg,rgba(22,32,50,.60),rgba(16,24,40,.52))!important}
-#composer{background:linear-gradient(180deg,rgba(26,38,58,.66),rgba(16,24,40,.60))!important}
-header{background:linear-gradient(180deg,rgba(30,42,64,.62),rgba(18,28,46,.56))!important}
-.hero h1,.set-title{text-shadow:0 2px 14px rgba(0,0,0,.55)!important}
-.hero p,.tile small,.row small{color:rgba(255,255,255,.88)!important;text-shadow:0 1px 8px rgba(0,0,0,.45)}
-html[data-theme="light"] #stage{background:rgba(244,249,255,.72)!important}
-html[data-theme="light"] .tile,html[data-theme="light"] .row,html[data-theme="light"] .notice,html[data-theme="light"] .msg:not(.user),html[data-theme="light"] #composer,html[data-theme="light"] header{background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(240,248,255,.74))!important}
-html[data-theme="light"] .hero p,html[data-theme="light"] .tile small,html[data-theme="light"] .row small{color:rgba(16,35,59,.82)!important;text-shadow:none}
-/* Logo SanzzAI di drawer riwayat: samar */
-#drawer .avatar,#drawer .profile img,#drawer .sz-profile-avatar{opacity:.45!important;filter:saturate(.85)}
-</style>
-<script id="sz-fix-v26-js">(function(){
- try{var k='sanzzai_glass_v1',c=JSON.parse(localStorage.getItem(k)||'{}');
-  if(!c.panel||c.panel<.42){c.panel=.46;localStorage.setItem(k,JSON.stringify(c));
-   document.documentElement.style.setProperty('--panel-a','.46')}}catch(e){}
- try{var bk='sanzzai_browser_v1',b=JSON.parse(localStorage.getItem(bk)||'{}');
-  if(!b.engine||b.engine==='ddg'){b.engine='bing';localStorage.setItem(bk,JSON.stringify(b))}}catch(e){}
-})();
-</script>
-
-<style id="sz-wp-v27">
-:root{--wp-x:50%;--wp-y:50%;--wp-zoom:100%;--wp-overlay:.45}
-#wallpaper{background-position:var(--wp-x) var(--wp-y)!important;background-size:var(--wp-zoom) var(--wp-zoom)!important;will-change:transform}
-#wallpaper::after{background:linear-gradient(180deg,rgba(6,12,22,calc(var(--wp-overlay)*.95)),rgba(6,12,22,calc(var(--wp-overlay)*.78)) 34%,rgba(6,12,22,calc(var(--wp-overlay)*.9)) 68%,rgba(6,12,22,calc(var(--wp-overlay)*1.25)))!important}
-.sz-wp-ctl{margin:14px 0;padding:16px;border-radius:22px;background:linear-gradient(180deg,rgba(22,32,50,.58),rgba(16,24,40,.50));border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(20px) saturate(155%)}
-.sz-wp-ctl h3{margin:0 0 4px;font-size:15px}.sz-wp-ctl .sub{margin:0 0 12px;font-size:12.5px;color:rgba(255,255,255,.8)}
-.sz-wp-ctl .field{margin:0 0 12px}.sz-wp-ctl label{display:flex;justify-content:space-between;font-size:13.5px;margin:0 2px 6px;color:rgba(255,255,255,.92)}
-.sz-wp-ctl input[type=range]{width:100%;accent-color:#0A84FF;height:28px}
-.sz-wp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
-.sz-wp-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
-.sz-wp-seg button{min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.12);color:#FFF;font-size:12.5px;font-weight:650}
-.sz-wp-seg button.sel{background:#0A84FF;border-color:rgba(170,220,255,.7)}
-.sz-wp-del{width:100%;min-height:52px;border-radius:16px;border:1px solid rgba(255,160,150,.45);background:rgba(255,105,97,.16);color:#FFB3AB;font-weight:700;margin-top:10px}
-html[data-theme="light"] .sz-wp-ctl{background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(240,248,255,.74))}
-html[data-theme="light"] .sz-wp-ctl label,html[data-theme="light"] .sz-wp-ctl .sub{color:rgba(16,35,59,.85)}
-html[data-theme="light"] .sz-wp-seg button{background:rgba(255,255,255,.7);color:#10233B}
-html[data-theme="light"] .sz-wp-seg button.sel{background:#0A84FF;color:#FFF}
-</style>
-<script id="sz-wp-v27-js">(function(){
- var KEY='sanzzai_glass_v1',WP='sanzzai_wallpaper_v1';
- var cfg={posX:50,posY:50,zoom:100,overlay:45,parallax:false,auto:'off',autoAt:0};
- try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
- function save(){try{var c=JSON.parse(localStorage.getItem(KEY))||{};Object.assign(c,cfg);localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}}
- function apply(){var r=document.documentElement.style;
-  r.setProperty('--wp-x',cfg.posX+'%');r.setProperty('--wp-y',cfg.posY+'%');
-  r.setProperty('--wp-zoom',cfg.zoom+'%');r.setProperty('--wp-overlay',cfg.overlay/100);
-  var wp=document.getElementById('wallpaper');
-  if(wp&&!cfg.parallax)wp.style.transform='scale(1.06)';}
- apply();
- // Parallax halus (deviceorientation bila diizinkan, hemat: rAF throttle)
- var raf=0;
- window.addEventListener('deviceorientation',function(e){
-  if(!cfg.parallax||e.gamma==null||raf)return;
-  raf=requestAnimationFrame(function(){raf=0;var wp=document.getElementById('wallpaper');if(!wp)return;
-   var x=Math.max(-10,Math.min(10,e.gamma/3)),y=Math.max(-10,Math.min(10,(e.beta-45)/4));
-   wp.style.transform='scale(1.10) translate('+(-x)+'px,'+(-y)+'px)'});
- });
- // Ganti otomatis wallpaper bawaan
- var BUILTIN=['danau','senja','hutan','malam','pantai','mawar'];
- function autoCheck(){
-  if(cfg.auto==='off')return;
-  var cur=localStorage.getItem(WP)||'danau';
-  if(cur.indexOf('data:')===0)return;
-  var gap=cfg.auto==='1h'?3600e3:cfg.auto==='1d'?86400e3:0;
-  if(cfg.auto==='open'||Date.now()-(cfg.autoAt||0)>=gap){
-   var i=BUILTIN.indexOf(cur);var next=BUILTIN[(i+1)%BUILTIN.length];
-   cfg.autoAt=Date.now();save();
-   if(window.__setWallpaper)window.__setWallpaper(next);
-  }
- }
- autoCheck();
- var orig=settingsPage;
- settingsPage=function(cat){
-  orig(cat);
-  if(cat!=='display')return;
-  var v=document.getElementById('view-settings');if(!v||document.getElementById('szWpCtl'))return;
-  var cur=localStorage.getItem(WP)||'danau';
-  var box=document.createElement('div');box.className='sz-wp-ctl';box.id='szWpCtl';
-  box.innerHTML='<h3>Posisi &amp; tampilan</h3><p class="sub">Crop, zoom, overlay, dan gerak wallpaper. Blur, brightness, dan opacity panel ada di atas.</p>'
-   +'<div class="field"><label>Posisi horizontal <b data-v="posX"></b></label><input type="range" data-k="posX" min="0" max="100"></div>'
-   +'<div class="field"><label>Posisi vertikal <b data-v="posY"></b></label><input type="range" data-k="posY" min="0" max="100"></div>'
-   +'<div class="field"><label>Zoom <b data-v="zoom"></b></label><input type="range" data-k="zoom" min="100" max="220"></div>'
-   +'<div class="field"><label>Gelap overlay <b data-v="overlay"></b></label><input type="range" data-k="overlay" min="0" max="80"></div>'
-   +'<div class="sz-wp-row"><span>Parallax gerak HP</span><button type="button" class="toggle" id="szWpPar" aria-label="Parallax"></button></div>'
-   +'<div class="field"><label>Ganti otomatis</label><div class="sz-wp-seg" id="szWpAuto">'
-   +[['off','Mati'],['open','Buka app'],['1h','1 jam'],['1d','1 hari']].map(function(o){return '<button type="button" data-auto="'+o[0]+'">'+o[1]+'</button>'}).join('')
-   +'</div></div>'
-   +(cur.indexOf('data:')===0?'<button type="button" class="sz-wp-del" id="szWpDel">Hapus wallpaper unggahan</button>':'');
-  var anchor=document.getElementById('wpReset')||document.getElementById('wpUploadBtn');
-  if(anchor)anchor.before(box);else v.appendChild(box);
-  function sync(){
-   box.querySelectorAll('input[data-k]').forEach(function(i){i.value=cfg[i.dataset.k]});
-   box.querySelectorAll('[data-v]').forEach(function(b){b.textContent=cfg[b.dataset.v]+'%'});
-   box.querySelector('#szWpPar').classList.toggle('on',!!cfg.parallax);
-   box.querySelectorAll('[data-auto]').forEach(function(b){b.classList.toggle('sel',b.dataset.auto===cfg.auto)});
-  }
-  sync();
-  box.querySelectorAll('input[data-k]').forEach(function(i){
-   i.oninput=function(){cfg[i.dataset.k]=+i.value;apply();save();sync()}});
-  box.querySelector('#szWpPar').onclick=function(){
-   cfg.parallax=!cfg.parallax;save();apply();sync();
-   if(cfg.parallax&&window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)
-    DeviceOrientationEvent.requestPermission().catch(function(){});
-   toast(cfg.parallax?'Parallax nyala':'Parallax mati')};
-  box.querySelectorAll('[data-auto]').forEach(function(b){
-   b.onclick=function(){cfg.auto=b.dataset.auto;cfg.autoAt=Date.now();save();sync();
-    toast('Ganti otomatis: '+b.textContent)}});
-  var del=box.querySelector('#szWpDel');
-  if(del)del.onclick=function(){
-   var go=function(){localStorage.setItem(WP,'danau');
-    if(window.__setWallpaper)window.__setWallpaper('danau');
-    settingsPage('display');toast('Wallpaper unggahan dihapus')};
-   if(window.szConfirm)szConfirm('Hapus wallpaper unggahan?','Foto unggahan dihapus dari perangkat ini, kembali ke Danau Biru.','Hapus').then(function(ok){if(ok)go()});
-   else go();
-  };
- };
- window.__szWpCfg=function(){return cfg};
-})();
-</script>
-</body></html>';
+   if(!/<!doctype html|<html[\s>]/i.test(doc))doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+doc+'</body></html>';
    bodyEl.innerHTML='<iframe sandbox="allow-scripts" title="Pratinjau artifak"></iframe>';
    bodyEl.querySelector('iframe').srcdoc=doc;
   }else{
@@ -3201,6 +3057,140 @@ html[data-theme="light"] .sz-pv h4{color:rgba(16,35,59,.7)}
   if(back){var oldBack=back.onclick;back.onclick=function(){if(window.__szSub)open('');else if(oldBack)oldBack()}}
   if(window.__szSub&&subs[window.__szSub])open(window.__szSub);
  };
+})();
+</script>
+
+<style id="sz-scroll-lock-v30">
+/* v30: scroll dikunci — body/stage diam 100dvh, hanya konten tengah yang scroll */
+html,body{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important}
+body{position:relative}
+#shell{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+#stage{height:100%!important;max-height:100%!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+header,#composerWrap{flex:0 0 auto!important}
+#main{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch}
+#drawer{overflow:hidden!important}
+#drawer>*{flex:0 0 auto}
+#drawer .hist{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch}
+/* Tombol turun otomatis: muncul spring saat scroll ke atas, hilang di bawah */
+#downBtn{display:grid!important;place-items:center;opacity:0;transform:translateY(14px) scale(.85);pointer-events:none;transition:opacity .3s ease,transform .45s cubic-bezier(.32,1.16,.36,1)}
+#downBtn.sz-show{opacity:1;transform:none;pointer-events:auto}
+#downBtn:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){#downBtn{transition:none}}
+</style>
+<script id="sz-scroll-lock-v30-js">(function(){
+ // Jaga-jaga WebView lama: halaman luar tidak boleh ikut kegeser sama sekali
+ function lock(){if(window.scrollY||window.scrollX)window.scrollTo(0,0);
+  if(document.documentElement.scrollTop)document.documentElement.scrollTop=0;
+  if(document.body&&document.body.scrollTop)document.body.scrollTop=0}
+ window.addEventListener('scroll',lock,{passive:true});
+ document.addEventListener('touchmove',function(e){
+  var t=e.target;
+  var sc=t&&t.closest?t.closest('#main,#drawer .hist,#szPick,#szBrTabs,#szBrStart,#szBrSheet,#szPlusSheet,#sheet,#szConfirm,.sz-art-body,.sz-attach-body,textarea,pre,input[type=range]'):null;
+  if(!sc)e.preventDefault();
+ },{passive:false});
+ lock();
+ // Tombol scroll ke bawah otomatis
+ var main=document.getElementById('main'),db=document.getElementById('downBtn'),stage=document.getElementById('stage');
+ if(main&&db){if(stage&&db.parentNode!==stage)stage.appendChild(db);
+  function syncDown(){var jauh=main.scrollHeight-main.scrollTop-main.clientHeight>240;
+   db.style.display='';db.classList.toggle('sz-show',jauh)}
+  main.addEventListener('scroll',syncDown,{passive:true});
+  db.onclick=function(){main.scrollTo({top:main.scrollHeight,behavior:'smooth'})};
+  window.addEventListener('load',syncDown);window.addEventListener('resize',syncDown);
+  syncDown();setTimeout(syncDown,350);setTimeout(syncDown,1200);}
+})();
+</script>
+
+<style id="sz-scrollbar-v31">
+/* v31: scrollbar senada kaca — tipis, aksen biru main ketebalan/opacity,
+   muncul saat scroll, hilang halus (indikator overlay ala iPhone) */
+#main,#drawer .hist{scrollbar-width:none!important}
+#main::-webkit-scrollbar,#drawer .hist::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
+.sz-sbar{position:fixed;z-index:40;width:4px;border-radius:99px;pointer-events:none;
+ background:linear-gradient(180deg,rgba(165,220,255,.80),rgba(10,132,255,.88));
+ border:1px solid rgba(220,242,255,.45);
+ box-shadow:0 0 10px rgba(10,132,255,.45),inset 0 1px 0 rgba(255,255,255,.65);
+ -webkit-backdrop-filter:blur(6px) saturate(160%);backdrop-filter:blur(6px) saturate(160%);
+ opacity:0;transform:scaleX(.7);transform-origin:center right;
+ transition:opacity .5s ease,transform .35s cubic-bezier(.32,1.16,.36,1),width .25s ease}
+.sz-sbar.on{opacity:1;transform:scaleX(1);transition:opacity .16s ease,transform .3s cubic-bezier(.32,1.16,.36,1),width .25s ease}
+.sz-sbar.hot{width:6px;background:linear-gradient(180deg,rgba(190,232,255,.95),rgba(10,132,255,1));
+ box-shadow:0 0 16px rgba(10,132,255,.75),inset 0 1px 0 rgba(255,255,255,.8)}
+html[data-theme="light"] .sz-sbar{background:linear-gradient(180deg,rgba(90,180,255,.75),rgba(10,110,230,.85));
+ border-color:rgba(255,255,255,.7);box-shadow:0 0 10px rgba(10,132,255,.35),inset 0 1px 0 rgba(255,255,255,.8)}
+/* Scrollbar native sisa (kode/sheet/picker): kaca biru tipis, samar -> pekat saat scroll/hover */
+pre,.sz-attach-text,.sz-art-body pre,#szBrSheet,#szPick,#sheet,.sz-art-body{
+ scrollbar-width:thin;scrollbar-color:rgba(10,132,255,.0) transparent}
+pre::-webkit-scrollbar,.sz-attach-text::-webkit-scrollbar,.sz-art-body pre::-webkit-scrollbar,
+#szBrSheet::-webkit-scrollbar,#szPick::-webkit-scrollbar,#sheet::-webkit-scrollbar{width:5px;height:5px}
+pre::-webkit-scrollbar-track,.sz-attach-text::-webkit-scrollbar-track,
+#szBrSheet::-webkit-scrollbar-track,#szPick::-webkit-scrollbar-track,#sheet::-webkit-scrollbar-track{background:transparent}
+pre::-webkit-scrollbar-thumb,.sz-attach-text::-webkit-scrollbar-thumb,.sz-art-body pre::-webkit-scrollbar-thumb,
+#szBrSheet::-webkit-scrollbar-thumb,#szPick::-webkit-scrollbar-thumb,#sheet::-webkit-scrollbar-thumb{
+ background:linear-gradient(180deg,rgba(165,220,255,.0),rgba(10,132,255,.0));
+ border-radius:99px;border:1px solid transparent;background-clip:padding-box}
+pre.sz-scrolling,pre:hover,.sz-attach-text.sz-scrolling,.sz-attach-text:hover,
+#szBrSheet.sz-scrolling,#szPick.sz-scrolling,#sheet.sz-scrolling{
+ scrollbar-color:rgba(10,132,255,.65) transparent}
+pre.sz-scrolling::-webkit-scrollbar-thumb,pre:hover::-webkit-scrollbar-thumb,
+.sz-attach-text.sz-scrolling::-webkit-scrollbar-thumb,.sz-attach-text:hover::-webkit-scrollbar-thumb,
+#szBrSheet.sz-scrolling::-webkit-scrollbar-thumb,#szPick.sz-scrolling::-webkit-scrollbar-thumb,
+#sheet.sz-scrolling::-webkit-scrollbar-thumb{
+ background:linear-gradient(180deg,rgba(165,220,255,.75),rgba(10,132,255,.85));
+ border-color:rgba(220,242,255,.40)}
+@media (prefers-reduced-motion:reduce){.sz-sbar{transition:opacity .2s ease}}
+</style>
+<script id="sz-scrollbar-v31-js">(function(){
+ function attach(sc){
+  if(!sc||sc.__szSbar)return;sc.__szSbar=1;
+  var bar=document.createElement('div');bar.className='sz-sbar';bar.setAttribute('aria-hidden','true');
+  document.body.appendChild(bar);
+  var hideT=null,raf=0;
+  function place(){
+   raf=0;
+   var r=sc.getBoundingClientRect(),sh=sc.scrollHeight,ch=sc.clientHeight;
+   if(sh<=ch+2||r.width<40||r.right<0||r.left>window.innerWidth){bar.classList.remove('on','hot');return}
+   var track=Math.max(40,r.height-16);
+   var th=Math.max(44,Math.round(track*ch/sh));
+   var max=sc.scrollTop/(sh-ch);
+   var top=r.top+8+(track-th)*Math.min(1,Math.max(0,max));
+   bar.style.height=th+'px';
+   bar.style.top=top+'px';
+   bar.style.left=(r.right-9)+'px';
+  }
+  function show(hot){
+   place();
+   if(sc.scrollHeight<=sc.clientHeight+2)return;
+   bar.classList.add('on');if(hot)bar.classList.add('hot');
+   clearTimeout(hideT);
+   hideT=setTimeout(function(){bar.classList.remove('hot');
+    hideT=setTimeout(function(){bar.classList.remove('on')},260)},850);
+  }
+  sc.addEventListener('scroll',function(){
+   if(!raf)raf=requestAnimationFrame(function(){show(true)});
+  },{passive:true});
+  sc.addEventListener('touchstart',function(){show(false)},{passive:true});
+  sc.addEventListener('wheel',function(){show(true)},{passive:true});
+  window.addEventListener('resize',place);
+ }
+ attach(document.getElementById('main'));
+ attach(document.querySelector('#drawer .hist'));
+ // Drawer bisa kebentuk belakangan / riwayat berubah: cek berkala ringan
+ var tries=0,iv=setInterval(function(){
+  attach(document.getElementById('main'));
+  attach(document.querySelector('#drawer .hist'));
+  if(++tries>20)clearInterval(iv);
+ },700);
+ // Sisa area scroll native: tandai saat scroll biar thumb biru muncul lalu hilang halus
+ var timers=new WeakMap();
+ document.addEventListener('scroll',function(e){
+  var t=e.target;
+  if(!t||t===document||!t.classList)return;
+  if(t.id==='main'||t.classList.contains('hist'))return;
+  t.classList.add('sz-scrolling');
+  clearTimeout(timers.get(t));
+  timers.set(t,setTimeout(function(){t.classList.remove('sz-scrolling')},850));
+ },true);
 })();
 </script>
 </body></html>
