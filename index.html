@@ -20913,5 +20913,25 @@ body.sz-lp-open #view-chat{filter:blur(10px) saturate(.9)}
 #view-util .util-tool-card,#view-util .util-card{margin:0 16px 10px!important;padding:14px!important;display:flex!important;align-items:center!important;gap:12px!important}
 #view-util .util-tool-card b,#view-util .util-card b{font-size:14px!important}
 </style>
+
+<style id="sz-util-clip-back">
+#view-util .util-tool-card,#view-util .util-card{height:auto!important;min-height:64px!important;overflow:visible!important;background:#201E1B!important;border:1px solid #35312C!important}
+#view-util .util-tool-card b,#view-util .util-card b{line-height:1.35!important;display:block!important}
+#view-util .util-tool-card small,#view-util .util-card small{line-height:1.4!important;display:block!important;margin-top:2px!important}
+#view-util .sz-back-row{display:flex!important}
+</style>
+<script id="sz-edit-selected">
+document.addEventListener('click',function(e){
+  var btn=e.target.closest('.sz-lp-sheet button');if(!btn||btn.textContent.trim().indexOf('Edit')!==0)return;
+  var row=document.querySelector('.msg-row.sz-lp-active');if(row)row.dataset.szEditing='1';
+},true);
+document.addEventListener('submit',function(e){
+  var row=document.querySelector('.msg-row[data-sz-editing="1"]');if(!row)return;
+  var inp=document.getElementById('promptInput');if(!inp||!inp.value.trim())return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var bubble=row.querySelector('.bubble-user');if(bubble)bubble.firstChild.textContent=inp.value.trim();
+  inp.value='';delete row.dataset.szEditing;
+},true);
+</script>
 </body>
 </html>
