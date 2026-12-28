@@ -20612,7 +20612,7 @@ html[data-design] #welcomeCard{padding-top:2vh!important}
       var isUser=!!row.querySelector('.bubble-user');
       var bubble=row.querySelector('.bubble-user')||row;var text=(bubble.textContent||'').trim().replace(/\d{2}[.:]\d{2}\s*$/,'').trim().slice(0,80);
       sheet=document.createElement('div');sheet.className='sz-lp-sheet';
-      var items=isUser?['Edit pesan','Pilih teks','Hapus pesan']:['Pilih teks','Hapus pesan'];
+      var items=isUser?['Salin teks','Edit pesan','Kirim ulang','Dengarkan','Bagikan','Pilih teks','Hapus pesan']:['Salin teks','Buat ulang jawaban','Dengarkan','Bagikan','Pilih teks','Hapus pesan'];
       sheet.innerHTML='<div class="sz-lp-preview"></div>'+items.map(function(t){return '<button type="button" class="sz-lp-row'+(t==='Hapus pesan'?' sz-lp-danger':'')+'">'+t+'</button>'}).join('');
       sheet.querySelector('.sz-lp-preview').textContent=text;
       document.body.appendChild(sheet);
@@ -20849,5 +20849,6 @@ setInterval(function(){
 #sendBtn{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;border-radius:50%!important;flex:0 0 32px!important;aspect-ratio:1!important}
 .msg-row{animation:none!important}
 </style>
+<style id="sz-actions-in-sheet">.msg-actions{display:none!important}</style>
 </body>
 </html>
