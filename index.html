@@ -21040,5 +21040,13 @@ body{padding-top:env(safe-area-inset-top)}
 #chatScrollArea{padding-top:64px!important}
 .bubble-user{background:#2E2A26!important;color:#F2EFE9!important}
 </style>
+
+<style id="sz-overlap-strong">
+.date-sep,.sz-date-sep{margin-top:76px!important}
+.bubble-user{background:#2E2A26!important}
+</style>
+<script>
+setInterval(function(){document.querySelectorAll('.bubble-user').forEach(function(b){b.style.setProperty('background','#2E2A26','important');});},500);
+</script>
 </body>
 </html>
