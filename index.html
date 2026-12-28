@@ -20828,5 +20828,21 @@ button,[role=button]{min-height:44px;min-width:44px}
 </script>
 <style>.msg-row{-webkit-touch-callout:none}</style>
 <style id="sz-pointer-fix">.sz-lp-svg{pointer-events:none!important}#chatFooterBar,#promptInput{pointer-events:auto!important;position:relative;z-index:5}</style><script>setInterval(function(){document.querySelectorAll(".sz-lp-svg").forEach(function(e){if(!document.querySelector(".sz-lp-sheet"))e.remove();});},500);</script>
+
+<style id="sz-apk-pointer-fix">
+#drawerOverlay{pointer-events:none!important}
+body.dp-open #drawerOverlay,#navDrawer.dp-open~#drawerOverlay{pointer-events:auto!important}
+#pinLock.hidden,#pinLock[hidden]{display:none!important;pointer-events:none!important}
+.sz-lp-svg{pointer-events:none!important}
+</style>
+<script>
+setInterval(function(){
+  var pin=document.getElementById('pinLock');
+  if(pin&&(pin.classList.contains('hidden')||getComputedStyle(pin).display==='none'))pin.style.pointerEvents='none';
+  var ov=document.getElementById('drawerOverlay');
+  var dr=document.getElementById('navDrawer');
+  if(ov&&dr&&!dr.classList.contains('dp-open'))ov.style.pointerEvents='none';
+},400);
+</script>
 </body>
 </html>
