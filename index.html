@@ -3850,4 +3850,63 @@ body:not(.drawer-open) #drawerScrim{opacity:0!important;pointer-events:none!impo
  if(chat&&chat.classList.contains('on')){pinned=true;follow(true);setTimeout(function(){follow(true)},340)}
 })();
 </script>
+
+<style id="sz-fix-v42">
+/* v42 optimisasi: bubble radius dari frame pertama, blur hanya permukaan melayang */
+.msg.user{border-radius:22px 22px 6px 22px!important;overflow:hidden;contain:layout style}
+.msg,.tile,.row,.hist .hitem{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+header,#composerWrap{backdrop-filter:blur(14px) saturate(150%)!important;-webkit-backdrop-filter:blur(14px) saturate(150%)!important}
+#drawer{backdrop-filter:blur(18px) saturate(150%)!important;-webkit-backdrop-filter:blur(18px) saturate(150%)!important}
+#msgs .msg:last-child{animation:szMsgIn42 .34s cubic-bezier(.32,1.16,.36,1) both;will-change:transform,opacity}
+@keyframes szMsgIn42{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+button,.tile,.row{transition:transform .18s cubic-bezier(.32,1.16,.36,1),opacity .18s ease}
+button:active,.tile:active,.row:active{transform:scale(.97)}
+#main{scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){#msgs .msg:last-child{animation:none}}
+</style>
+<script id="sz-fix-v42-js">(function(){
+ var main=document.getElementById('main'),msgs=document.getElementById('msgs');
+ if(!main||!msgs)return;
+ var touching=false,raf=0;
+ function maxTop(){return Math.max(0,main.scrollHeight-main.clientHeight)}
+ function nearBottom(){return maxTop()-main.scrollTop<=120}
+ function pinNow(){if(!touching)main.scrollTop=maxTop()}
+ function pinSoon(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;pinNow()})}
+ /* Akar geser ke atas: renderChat membangun ulang innerHTML, tinggi
+    daftar runtuh sesaat dan browser meng-clamp scrollTop ke atas
+    sebelum follow lama sempat mengejar. Kunci tinggi lama selama
+    render, lalu posisikan sinkron sebelum paint berikutnya. */
+ if(typeof window.renderChat==='function'&&!window.__szV42Wrapped){
+  window.__szV42Wrapped=true;
+  var orig=window.renderChat;
+  window.renderChat=function(){
+   var wasNear=nearBottom(),keepTop=main.scrollTop,keepH=msgs.offsetHeight;
+   if(keepH)msgs.style.minHeight=keepH+'px';
+   var r=orig.apply(this,arguments);
+   if(wasNear)pinNow();else main.scrollTop=Math.min(keepTop,maxTop());
+   requestAnimationFrame(function(){
+    msgs.style.minHeight='';
+    if(wasNear)pinNow();else main.scrollTop=Math.min(keepTop,maxTop());
+   });
+   return r;
+  };
+ }
+ /* Streaming: pin instan terkoalesi rAF, tanpa animasi follow yang
+    tertinggal dari pertumbuhan teks (itu yang terasa geser sendiri). */
+ window.__szFollowChat=function(){pinSoon()};
+ var mo=new MutationObserver(function(){if(nearBottom()||window.__szChatPinned&&window.__szChatPinned())pinSoon()});
+ mo.observe(msgs,{childList:true,subtree:true,characterData:true});
+ ['touchstart','pointerdown','wheel'].forEach(function(ev){
+  main.addEventListener(ev,function(){touching=true},{passive:true});
+ });
+ ['touchend','touchcancel','pointerup'].forEach(function(ev){
+  main.addEventListener(ev,function(){touching=false},{passive:true});
+ });
+ /* HP lemah: matikan blur permukaan melayang sekalian */
+ try{
+  var low=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3;
+  if(low)document.body.classList.add('sz-low');
+ }catch(e){}
+})();
+</script>
 </body></html>
