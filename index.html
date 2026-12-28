@@ -3612,4 +3612,67 @@ html[data-theme="light"] .pin-card{background:linear-gradient(165deg,rgba(255,25
  html[data-theme="light"] #pin{background:rgba(232,242,252,.97)!important}
 }
 </style>
+
+<style id="sz-fix-v39">
+/* v39: kedip header+chat bawah saat geser paling bawah.
+   Akar: mode fokus menyembunyikan header lewat margin-top (layout),
+   tinggi #main berubah tiap frame -> scroll anchoring mengoreksi
+   scrollTop -> delta bolak-balik -> header show/hide loop.
+   Sekarang header overlay absolute, sembunyi transform+opacity saja,
+   layout #main tidak pernah berubah. */
+#stage{position:relative!important}
+header{position:absolute!important;top:calc(10px + env(safe-area-inset-top))!important;left:20px!important;right:20px!important;margin:0!important;z-index:40!important;transition:transform .46s cubic-bezier(.32,1.16,.36,1),opacity .3s ease!important;will-change:transform,opacity}
+body.sz-focus header{margin:0!important;transform:translateY(-88px) scale(.985)!important;opacity:0!important;pointer-events:none!important}
+body.drawer-open header{margin:0!important;transform:none!important;opacity:1!important;pointer-events:auto!important}
+#main{padding-top:calc(84px + env(safe-area-inset-top))!important;overflow-anchor:none!important}
+#msgs,#msgs .msg{overflow-anchor:none!important}
+/* Animasi pesan terakhir jangan replay tiap renderChat (kedip bawah) */
+#msgs .msg:last-child{animation:none!important}
+#downBtn{transition:opacity .25s ease,transform .4s cubic-bezier(.32,1.16,.36,1)!important}
+@media (prefers-reduced-motion:reduce){header{transition:none!important}body.sz-focus header{transform:none!important;opacity:1!important;pointer-events:auto!important}}
+</style>
+<script id="sz-fix-v39-js">(function(){
+ var main=document.getElementById('main'),db=document.getElementById('downBtn');
+ if(!main)return;
+ var lastY=main.scrollTop,accDown=0,accUp=0,lockUntil=0,tick=false,downShown=false;
+ function nearBottom(){return main.scrollHeight-main.scrollTop-main.clientHeight<=8}
+ function focusOff(){try{return typeof settings!=='undefined'&&settings.focusMode===false}catch(e){return false}}
+ function apply(){
+  tick=false;
+  var y=main.scrollTop,delta=y-lastY;lastY=y;
+  var now=Date.now();
+  /* Header: hysteresis + kunci sesaat, di paling bawah/atas selalu tampil diam */
+  if(focusOff()||document.body.classList.contains('drawer-open')||y<48||nearBottom()){
+   document.body.classList.remove('sz-focus');accDown=0;accUp=0;
+  }else if(now>=lockUntil){
+   if(delta>0){accDown+=delta;accUp=0}else if(delta<0){accUp-=delta;accDown=0}
+   if(accDown>28&&y>120){document.body.classList.add('sz-focus');accDown=0;lockUntil=now+520}
+   else if(accUp>18){document.body.classList.remove('sz-focus');accUp=0;lockUntil=now+520}
+  }
+  /* Tombol turun: hysteresis 240/120, hanya chat aktif, tanpa kedip di batas */
+  if(db){
+   var chat=document.getElementById('view-chat');
+   var aktif=chat&&chat.classList.contains('on')&&!document.body.classList.contains('drawer-open');
+   var jauh=main.scrollHeight-y-main.clientHeight;
+   if(!aktif||jauh<120)downShown=false;else if(jauh>240)downShown=true;
+   db.classList.toggle('sz-show',downShown);
+   db.style.pointerEvents=downShown?'auto':'none';
+  }
+ }
+ /* Listener ini jalan setelah listener lama; rAF-nya antre belakangan,
+    jadi keputusan akhir selalu versi hysteresis ini. */
+ main.addEventListener('scroll',function(){if(tick)return;tick=true;requestAnimationFrame(apply)},{passive:true});
+ window.addEventListener('resize',function(){lastY=main.scrollTop;apply()});
+ /* Sync tombol turun lama (interval 600ms) jangan melawan hysteresis */
+ if(db&&window.MutationObserver){
+  new MutationObserver(function(){
+   if(db.classList.contains('sz-show')!==downShown){
+    db.classList.toggle('sz-show',downShown);
+    db.style.pointerEvents=downShown?'auto':'none';
+   }
+  }).observe(db,{attributes:true,attributeFilter:['class']});
+ }
+ apply();
+})();
+</script>
 </body></html>
