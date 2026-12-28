@@ -20732,5 +20732,48 @@ html[data-design] #welcomeCard{padding-top:2vh!important}
   },300);
 })();
 </script>
+
+<style id="sz-native-polish">
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior:contain}
+body{height:100dvh;overscroll-behavior:contain;touch-action:manipulation}
+button,a,[role=button]{-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active,[role=button]:active{transform:scale(.97);transition:transform 120ms cubic-bezier(.22,1.18,.32,1)}
+@media(hover:none){button:hover{transform:none}}
+#chatFooterBar{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#topBar{padding-top:env(safe-area-inset-top)}
+.msg-row{animation:sz-rise .32s cubic-bezier(.22,1.18,.32,1) both}
+@keyframes sz-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.msg-row{animation:none}}
+</style>
+<meta name="theme-color" content="#171614">
+
+<style id="sz-native-1-10">
+body{font-optical-sizing:auto;font-variant-numeric:tabular-nums}
+.sz-skeleton{border-radius:12px;background:linear-gradient(90deg,var(--c30) 25%,var(--c30b) 50%,var(--c30) 75%);background-size:200% 100%;animation:sz-shimmer 1.2s infinite}
+@keyframes sz-shimmer{to{background-position:-200% 0}}
+.session-item{transition:transform .25s cubic-bezier(.22,1.18,.32,1)}
+@media(max-width:420px){.msg-row{animation-duration:.22s}}
+</style>
+<script>
+(function(){
+  document.addEventListener('click',function(e){
+    if(e.target.closest('#sendBtn')&&navigator.vibrate)navigator.vibrate(12);
+    if(e.target.closest('input[type=checkbox]')&&navigator.vibrate)navigator.vibrate(8);
+  });
+})();
+</script>
+
+<style id="sz-native-11-20">
+button,[role=button]{min-height:44px;min-width:44px}
+.sz-dot{width:8px;height:8px;border-radius:50%;background:#D97757;display:inline-block}
+#androidSnackbar{transition:transform .3s cubic-bezier(.22,1.18,.32,1)}
+</style>
+<script>
+(function(){
+  window.addEventListener('offline',function(){var b=document.createElement('div');b.id='szOffline';b.textContent='Offline — pesan masuk antrean kirim';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#292622;color:#F2EFE9;text-align:center;padding:8px;font-size:12px';document.body.appendChild(b);});
+  window.addEventListener('online',function(){var b=document.getElementById('szOffline');if(b)b.remove();});
+  if('requestIdleCallback' in window)requestIdleCallback(function(){});
+})();
+</script>
 </body>
 </html>
