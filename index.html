@@ -20859,5 +20859,6 @@ body.sz-lp-open #view-chat{filter:blur(6px);transition:filter .3s ease}
 <script>
 setInterval(function(){document.body.classList.toggle('sz-lp-open',!!document.querySelector('.sz-lp-sheet'));},200);
 </script>
+<style id="sz-sheet-smoother">.sz-lp-sheet{animation:sz-sheet-smooth .45s cubic-bezier(.16,1.12,.3,1) both!important;will-change:transform,opacity}body.sz-lp-open #view-chat{filter:blur(8px);transition:filter .45s ease}</style>
 </body>
 </html>
