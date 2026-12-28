@@ -20998,5 +20998,29 @@ html[data-design] .msg-actions{opacity:.82!important}
   },true);
 })();
 </script>
+
+<style id="sz-util-warm-full">
+html,body,#view-util,#view-settings{background:#171614!important;height:100dvh!important}
+#view-util .util-tool-card,#view-util .util-card{background:#292622!important;color:#F2EFE9!important;overflow:visible!important}
+#view-util *{color:inherit}
+::selection{background:rgba(217,119,87,.35)!important;color:#F2EFE9!important}
+body.sz-lp-ai #view-chat{filter:none!important}
+</style>
+<script>
+setInterval(function(){
+  var row=document.querySelector('.msg-row.sz-lp-active');
+  document.body.classList.toggle('sz-lp-ai',!!(row&&!row.querySelector('.bubble-user')));
+},200);
+</script>
+
+<script id="sz-pilih-teks-fix">
+document.addEventListener('click',function(e){
+  var btn=e.target.closest('.sz-lp-sheet button');if(!btn||btn.textContent.trim().indexOf('Pilih')!==0)return;
+  var row=document.querySelector('.msg-row.sz-lp-active');if(!row)return;
+  row.style.userSelect='text';row.style.webkitUserSelect='text';
+  var range=document.createRange();range.selectNodeContents(row);
+  var sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+},true);
+</script>
 </body>
 </html>
