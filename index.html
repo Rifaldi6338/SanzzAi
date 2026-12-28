@@ -20610,7 +20610,7 @@ html[data-design] #welcomeCard{padding-top:2vh!important}
     timer=setTimeout(function(){
       close();row.classList.add('sz-lp-active');
       var isUser=!!row.querySelector('.bubble-user');
-      var text=(row.textContent||'').trim().slice(0,80);
+      var bubble=row.querySelector('.bubble-user')||row;var text=(bubble.textContent||'').trim().replace(/\d{2}[.:]\d{2}\s*$/,'').trim().slice(0,80);
       sheet=document.createElement('div');sheet.className='sz-lp-sheet';
       var items=isUser?['Edit pesan','Pilih teks','Hapus pesan']:['Pilih teks','Hapus pesan'];
       sheet.innerHTML='<div class="sz-lp-preview"></div>'+items.map(function(t){return '<button type="button" class="sz-lp-row'+(t==='Hapus pesan'?' sz-lp-danger':'')+'">'+t+'</button>'}).join('');
@@ -20618,7 +20618,7 @@ html[data-design] #welcomeCard{padding-top:2vh!important}
       document.body.appendChild(sheet);
       var r=row.getBoundingClientRect(),h=sheet.offsetHeight;
       var top=r.bottom+8;if(top+h>innerHeight-90)top=Math.max(70,r.top-h-8);
-      sheet.style.top=top+'px';sheet.style.left=Math.max(12,Math.min(innerWidth-250,r.left))+'px';
+      sheet.style.top=top+'px';sheet.style.left='16px';
       sheet.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){
         if(b.textContent==='Salin teks'&&navigator.clipboard)navigator.clipboard.writeText(row.textContent.trim());
         close();
@@ -20775,5 +20775,39 @@ button,[role=button]{min-height:44px;min-width:44px}
   if('requestIdleCallback' in window)requestIdleCallback(function(){});
 })();
 </script>
+
+<style id="sz-sheet-pro">
+#attachMenu,.sz-lp-sheet{width:238px!important;border-radius:16px!important;background:var(--c30b)!important;border:var(--sz-hair) solid var(--sz-divider)!important;box-shadow:0 20px 48px rgba(0,0,0,.38)!important;padding:6px!important;transform-origin:bottom left;animation:sz-sheet-in .28s cubic-bezier(.22,1.18,.32,1) both}
+@keyframes sz-sheet-in{from{opacity:0;transform:scale(.86) translateY(10px)}to{opacity:1;transform:none}}
+#attachMenu button,.sz-lp-row{min-height:46px!important;border-radius:10px!important;padding:0 12px!important}
+#attachMenu button+button,.sz-lp-row+.sz-lp-row{border-top:var(--sz-hair) solid var(--sz-divider)}
+</style>
+<style id="sz-lp-pro">.sz-lp-sheet{animation:none!important;opacity:1!important}.sz-lp-row{font-weight:600}</style>
+
+<style id="sz-lp-connector">
+.msg-row.sz-lp-active{outline:none!important}
+.sz-lp-sheet::before{content:"";position:absolute;top:-14px;left:36px;width:1.5px;height:14px;background:#D97757}
+.sz-lp-sheet::after{content:"";position:absolute;top:-18px;left:32px;width:9px;height:9px;border-radius:50%;background:#D97757}
+</style>
+
+<script id="sz-lp-line">
+(function(){
+  var obs=new MutationObserver(function(){
+    var sheet=document.querySelector('.sz-lp-sheet');if(!sheet||sheet.querySelector('.sz-lp-svg'))return;
+    var bubble=document.querySelector('.msg-row.sz-lp-active .bubble-user')||document.querySelector('.msg-row.sz-lp-active');
+    if(!bubble)return;
+    var br=bubble.getBoundingClientRect(),sr=sheet.getBoundingClientRect();
+    var x1=br.right-28-sr.left,y1=br.bottom-52-sr.top;
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','sz-lp-svg');
+    svg.style.cssText='position:absolute;left:0;top:'+y1+'px;width:100%;height:'+Math.abs(y1)+'px;overflow:visible;pointer-events:none;z-index:-1';
+    var mid=Math.abs(y1)/2;svg.innerHTML='<path d="M '+x1+' 0 L '+x1+' '+mid+' L 40 '+mid+' L 40 '+Math.abs(y1)+'" fill="none" stroke="#D97757" stroke-width="1.5"/>';
+    svg.style.position='fixed';svg.style.left=sr.left+'px';svg.style.top=(sr.top+y1)+'px';svg.style.width=sr.width+'px';svg.style.zIndex='1';document.body.appendChild(svg);sheet._svg=svg;
+  });
+  obs.observe(document.body,{childList:true});
+})();
+</script>
+<style id="sz-lp-behind">.sz-lp-sheet{z-index:90}.bubble-user{position:relative;z-index:2}</style>
+<style id="sz-lp-nodot">.sz-lp-sheet::before,.sz-lp-sheet::after{display:none!important}</style>
 </body>
 </html>
