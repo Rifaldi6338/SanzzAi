@@ -21030,23 +21030,17 @@ document.addEventListener('click',function(e){
 body{padding-top:env(safe-area-inset-top)}
 </style>
 
-<style id="sz-topbar-full">
-#topBar{background:#171614!important;position:sticky!important;top:0!important;z-index:50!important;padding-top:env(safe-area-inset-top)!important}
-#view-chat,#view-util,#view-settings,#view-appearance,#view-apikey{height:100dvh!important;background:#171614!important}
-</style>
 
-<style id="sz-header-overlap-fix">
-#topBar{min-height:56px!important}
-#chatScrollArea{padding-top:64px!important}
-.bubble-user{background:#2E2A26!important;color:#F2EFE9!important}
+<style id="sz-header-rombak">
+html,body{height:100dvh!important;background:#171614!important}
+body{display:flex!important;flex-direction:column!important;overflow:hidden!important}
+body>header#topBar{position:relative!important;flex:0 0 calc(56px + env(safe-area-inset-top,0px))!important;height:calc(56px + env(safe-area-inset-top,0px))!important;min-height:0!important;margin:0!important;padding:env(safe-area-inset-top,0px) 8px 0!important;display:grid!important;grid-template-columns:44px 1fr auto!important;align-items:center!important;background:#171614!important;border:0!important;border-bottom:1px solid #35312C!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;animation:none!important;z-index:30!important;box-sizing:border-box!important}
+body>header#topBar::before,body>header#topBar::after,#islandInk{display:none!important}
+#topBarTitle{position:static!important;transform:none!important;opacity:1!important}
+section[id^="view-"]{flex:1 1 auto!important;min-height:0!important;height:auto!important;background:#171614!important}
+#chatScrollArea{padding:16px!important}
+.chat-date-sep{margin:4px auto 14px!important;position:static!important}
+html[data-design="sanzz"]:not([data-custom-bubbles]) .bubble-user{background:#2E2A26!important;background-image:none!important;color:#F2EFE9!important;border:1px solid #35312C!important}
 </style>
-
-<style id="sz-overlap-strong">
-.date-sep,.sz-date-sep{margin-top:76px!important}
-.bubble-user{background:#2E2A26!important}
-</style>
-<script>
-setInterval(function(){document.querySelectorAll('.bubble-user').forEach(function(b){b.style.setProperty('background','#2E2A26','important');});},500);
-</script>
 </body>
 </html>
