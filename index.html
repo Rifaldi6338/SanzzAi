@@ -21042,5 +21042,16 @@ section[id^="view-"]{flex:1 1 auto!important;min-height:0!important;height:auto!
 .chat-date-sep{margin:4px auto 14px!important;position:static!important}
 html[data-design="sanzz"]:not([data-custom-bubbles]) .bubble-user{background:#2E2A26!important;background-image:none!important;color:#F2EFE9!important;border:1px solid #35312C!important}
 </style>
+
+<script id="sz-edit-replace-old">
+document.addEventListener('submit',function(e){
+  var row=document.querySelector('.msg-row[data-sz-editing="1"]');if(!row)return;
+  var inp=document.getElementById('promptInput');if(!inp||!inp.value.trim())return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var bubble=row.querySelector('.bubble-user');
+  if(bubble){var nodes=[].filter.call(bubble.childNodes,function(n){return n.nodeType===3;});if(nodes.length)nodes[0].textContent=inp.value.trim();else bubble.insertBefore(document.createTextNode(inp.value.trim()),bubble.firstChild);}
+  inp.value='';delete row.dataset.szEditing;
+},true);
+</script>
 </body>
 </html>
