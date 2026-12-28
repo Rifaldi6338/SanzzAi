@@ -20804,7 +20804,7 @@ button,[role=button]{min-height:44px;min-width:44px}
     var mid=Math.abs(y1)/2;svg.innerHTML='<path d="M '+x1+' 0 L '+x1+' '+mid+' L 40 '+mid+' L 40 '+Math.abs(y1)+'" fill="none" stroke="#D97757" stroke-width="1.5"/>';
     svg.style.position='fixed';svg.style.left=sr.left+'px';svg.style.top=(sr.top+y1)+'px';svg.style.width=sr.width+'px';svg.style.zIndex='1';document.body.appendChild(svg);sheet._svg=svg;
   });
-  obs.observe(document.body,{childList:true});
+  /* observer dimatikan: bikin freeze */
 })();
 </script>
 <style id="sz-lp-behind">.sz-lp-sheet{z-index:90}.bubble-user{position:relative;z-index:2}</style>
