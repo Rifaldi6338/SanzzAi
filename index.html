@@ -145,7 +145,7 @@ function renderChat(){const s=active();if(!s||!s.messages.length){show('home');r
    :`<div class="msg" data-i="${i}">${esc(m.content)}${(m.sources&&m.sources.length)?`<div class="sz-sources"><div class="sz-sources-h">Sumber web</div>${m.sources.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(x.title||x.url)}</span><small>${esc(x.url)}</small></a>`).join('')}</div>`:''}${m.webNote?`<div class="sz-webnote">${esc(m.webNote)}</div>`:''}<div class="acts"><button data-act="copy">Salin</button><button data-act="refresh">Refresh</button>${m.retryNoWeb?'<button data-act="retryNoWeb">Coba lagi tanpa web</button>':''}</div></div>`).join('');
  document.querySelectorAll('.msg.user').forEach(el=>{let t;const start=()=>t=setTimeout(()=>openSheet(+el.dataset.i,el),450);el.addEventListener('touchstart',start,{passive:true});el.addEventListener('touchend',()=>clearTimeout(t));el.addEventListener('touchmove',()=>clearTimeout(t),{passive:true});el.addEventListener('contextmenu',e=>{e.preventDefault();openSheet(+el.dataset.i,el)})});
  document.querySelectorAll('.acts button').forEach(b=>b.onclick=()=>act(b.dataset.act,+b.closest('.msg').dataset.i));
- $('main').scrollTop=$('main').scrollHeight}
+ if(window.__szAfterRenderChat)window.__szAfterRenderChat();else $('main').scrollTop=$('main').scrollHeight}
 function renderHome(){$('keyNotice').textContent=settings.apiKey?'':'API Key belum diatur — buka Pengaturan untuk menghubungkan.';
  const tic=p=>`<span class="tic"><svg viewBox="0 0 24 24">${p}</svg></span>`;
  $('suggest').innerHTML=[['Bantu nulis','Susun teks yang rapi','<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'],['Ngoding','Jelaskan dan perbaiki kode','<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>'],['Belajar','Pahami materi langkah demi langkah','<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5Z"/>'],['Ide','Cari gagasan baru','<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2Z"/>']].map(x=>`<button class="tile" data-q="${x[0]}">${tic(x[2])}<b>${x[0]}</b><small>${x[1]}</small></button>`).join('');
@@ -283,7 +283,7 @@ async function ask(text,refresh){let s=active();
  const ai={role:'assistant',content:'…',ts:Date.now()};s.messages.push(ai);s.updatedAt=Date.now();persist();renderChat();renderHist();
  if(!settings.apiKey){ai.content='API Key belum diatur. Buka Pengaturan → API Key & Koneksi untuk menghubungkan provider.';persist();renderChat();return}
  const webAttempt=szWebOn(0,s.messages.slice(0,-1));
- try{ai.content='';await callAI(s.messages.slice(0,-1),0,t=>{ai.content=t;let el=document.querySelector('.msg:last-child');if(el&&el.classList.contains('thinking')){if(!t.trim())return;renderChat();el=document.querySelector('.msg:last-child')}if(el){const mdEl=el.querySelector('.sz-md');if(mdEl&&window.__szMd)mdEl.innerHTML=window.__szMd(t);else{const tn=[...el.childNodes].find(n=>n.nodeType===3);if(tn)tn.textContent=t;else el.insertBefore(document.createTextNode(t),el.querySelector('.acts'))}}$('main').scrollTop=$('main').scrollHeight});
+ try{ai.content='';await callAI(s.messages.slice(0,-1),0,t=>{ai.content=t;let el=document.querySelector('.msg:last-child');if(el&&el.classList.contains('thinking')){if(!t.trim())return;renderChat();el=document.querySelector('.msg:last-child')}if(el){const mdEl=el.querySelector('.sz-md');if(mdEl&&window.__szMd)mdEl.innerHTML=window.__szMd(t);else{const tn=[...el.childNodes].find(n=>n.nodeType===3);if(tn)tn.textContent=t;else el.insertBefore(document.createTextNode(t),el.querySelector('.acts'))}}if(window.__szFollowChat)window.__szFollowChat()});
   ai.sources=window.__szLastSources||[];ai.webNote=window.__szLastWebNote||'';
   if(webAttempt&&!ai.sources.length&&!ai.webNote)ai.webNote='Cari Web aktif, tapi provider tidak mengembalikan sumber untuk jawaban ini.';
   if(!ai.content)ai.content='Tidak ada jawaban.'}catch(e){ai.content='Gagal: '+e.message;ai.retryNoWeb=!!webAttempt&&e.status!==429}
@@ -3748,6 +3748,106 @@ body:not(.drawer-open) #drawerScrim{opacity:0!important;pointer-events:none!impo
   });
  }
  window.__szSyncDownV40=sync;
+})();
+</script>
+<script id="sz-fix-v41-js">(function(){
+ /* v41: AI kirim/streaming lompat ke atas jauh.
+    Akar: renderChat + callback streaming memaksa scrollTop=scrollHeight
+    SEBELUM format markdown/logo/aksi selesai menambah tinggi pesan
+    (30-70ms kemudian), jadi posisi ketinggalan jauh di atas bawah.
+    Sekarang status "nempel bawah" (pinned):
+    - user di bawah (<=96px) / baru kirim / klik tombol turun:
+      auto-scroll halus mengikuti pertumbuhan pesan, termasuk setelah
+      format markdown memperluas tinggi (MutationObserver + cek susulan).
+    - user lagi baca di atas: tidak dipaksa turun, posisi dipertahankan
+      walau renderChat membangun ulang daftar pesan. */
+ var main=document.getElementById('main'),msgs=document.getElementById('msgs');
+ if(!main)return;
+ var pinned=true,savedTop=0,lastChatId=null,animId=0,progUntil=0,followTimer=0;
+ function maxTop(){return Math.max(0,main.scrollHeight-main.clientHeight)}
+ function dist(){return maxTop()-main.scrollTop}
+ function chatId(){try{return (typeof activeId!=='undefined')?activeId:null}catch(e){return null}}
+ function reduced(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+ function setTop(y){progUntil=Date.now()+90;main.scrollTop=y}
+ function cancelAnim(){if(animId)cancelAnimationFrame(animId);animId=0}
+ function follow(instant){
+  if(!pinned)return;
+  var target=maxTop();
+  if(instant||reduced()||Math.abs(target-main.scrollTop)<2){cancelAnim();setTop(target);savedTop=main.scrollTop;return}
+  if(animId)return; /* animasi jalan: target dibaca ulang tiap frame */
+  var startTop=main.scrollTop,startAt=performance.now();
+  var dur=Math.max(180,Math.min(450,180+Math.abs(target-startTop)*0.25));
+  function frame(now){
+   animId=0;
+   if(!pinned)return;
+   var t=maxTop(),p=Math.min(1,(now-startAt)/dur);
+   var e=1-Math.pow(1-p,3); /* easeOutCubic, rasa spring iOS */
+   setTop(startTop+(t-startTop)*e);
+   savedTop=main.scrollTop;
+   if(p<1){animId=requestAnimationFrame(frame)}
+   else if(dist()>2){follow(true)} /* tinggi masih tumbuh sesudah animasi */
+  }
+  animId=requestAnimationFrame(frame);
+ }
+ function followSoon(){
+  if(!pinned)return;
+  follow();
+  clearTimeout(followTimer);
+  /* format markdown/logo/aksi menyusul 30-320ms: kejar lagi biar nempel */
+  followTimer=setTimeout(function(){follow()},110);
+  setTimeout(function(){follow()},340);
+ }
+ window.__szFollowChat=followSoon;
+ window.__szAfterRenderChat=function(){
+  var id=chatId();
+  if(id!==lastChatId){ /* buka/pindah chat: mulai dari paling bawah */
+   lastChatId=id;pinned=true;cancelAnim();
+   follow(true);
+   requestAnimationFrame(function(){follow(true)});
+   setTimeout(function(){follow(true)},110);
+   setTimeout(function(){follow(true)},340);
+   return;
+  }
+  if(pinned){followSoon();return}
+  /* lagi baca di atas: render ulang tidak boleh menggeser posisi */
+  cancelAnim();
+  var keep=Math.min(savedTop,maxTop());
+  setTop(keep);
+  requestAnimationFrame(function(){if(!pinned)setTop(Math.min(keep,maxTop()))});
+ };
+ /* User menyentuh/roda = ambil alih: batalkan animasi, status nempel
+    dihitung ulang dari posisi akhir scroll-nya. */
+ ['touchstart','wheel','pointerdown'].forEach(function(ev){
+  main.addEventListener(ev,function(){cancelAnim();progUntil=0},{passive:true});
+ });
+ main.addEventListener('scroll',function(){
+  if(Date.now()<progUntil)return; /* scroll dari animasi sendiri */
+  pinned=dist()<=96;
+  savedTop=main.scrollTop;
+ },{passive:true});
+ /* Pesan tumbuh (streaming, format markdown, sumber web): ikuti bila nempel */
+ if(msgs&&window.MutationObserver){
+  var mt=null;
+  new MutationObserver(function(){
+   if(!pinned)return;
+   clearTimeout(mt);mt=setTimeout(function(){follow()},40);
+  }).observe(msgs,{childList:true,subtree:true,characterData:true});
+ }
+ /* Baru kirim / refresh / klik tombol turun = memang mau ke bawah */
+ document.addEventListener('submit',function(){pinned=true;setTimeout(followSoon,60)},true);
+ document.addEventListener('click',function(e){
+  var t=e.target;
+  if(t&&t.closest&&(t.closest('#downBtn')||t.closest('[data-act="refresh"]')||t.closest('[data-act="retryNoWeb"]'))){
+   pinned=true;setTimeout(followSoon,60);
+  }
+ },true);
+ /* Keyboard/resize: yang nempel tetap nempel */
+ window.addEventListener('resize',function(){if(pinned)setTimeout(function(){follow(true)},60)});
+ if(window.visualViewport)visualViewport.addEventListener('resize',function(){if(pinned)setTimeout(function(){follow(true)},60)});
+ window.__szChatPinned=function(){return pinned};
+ lastChatId=chatId();
+ var chat=document.getElementById('view-chat');
+ if(chat&&chat.classList.contains('on')){pinned=true;follow(true);setTimeout(function(){follow(true)},340)}
 })();
 </script>
 </body></html>
