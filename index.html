@@ -129,7 +129,7 @@ const $=id=>document.getElementById(id);
 const LS={s:'sanzzai_android_m3_sessions_v3',a:'sanzzai_android_m3_active_session_v3',set:'sanzzai_android_m3_settings_v3'};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let sessions=load(LS.s,[]),activeId=localStorage.getItem(LS.a),settings=Object.assign({provider:'gemini',apiKey:'',model:'gemini-2.5-flash',system:'Kamu SanzzAI, asisten yang membantu dengan jelas dan ringkas.',temp:.7,pinHash:'',stream:true,baseUrl:''},load(LS.set,{}));
+let sessions=load(LS.s,[]),activeId=localStorage.getItem(LS.a),settings=Object.assign({provider:'gemini',apiKey:'',model:'gemini-flash-latest',system:'Kamu SanzzAI, asisten yang membantu dengan jelas dan ringkas.',temp:.7,pinHash:'',stream:true,baseUrl:'',webSearch:true},load(LS.set,{}));
 let editing=null;
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -142,7 +142,7 @@ function renderChat(){const s=active();if(!s||!s.messages.length){show('home');r
   ?`<div class="msg user" data-i="${i}">${esc(m.content)}</div>`
   :(!m.content||m.content==='…')
    ?`<div class="msg thinking" data-i="${i}"><span class="typing" aria-label="AI sedang berpikir"><i></i><i></i><i></i></span></div>`
-   :`<div class="msg" data-i="${i}">${esc(m.content)}<div class="acts"><button data-act="copy">Salin</button><button data-act="refresh">Refresh</button></div></div>`).join('');
+   :`<div class="msg" data-i="${i}">${esc(m.content)}${(m.sources&&m.sources.length)?`<div class="sz-sources"><div class="sz-sources-h">Sumber web</div>${m.sources.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(x.title||x.url)}</span><small>${esc(x.url)}</small></a>`).join('')}</div>`:''}${m.webNote?`<div class="sz-webnote">${esc(m.webNote)}</div>`:''}<div class="acts"><button data-act="copy">Salin</button><button data-act="refresh">Refresh</button>${m.retryNoWeb?'<button data-act="retryNoWeb">Coba lagi tanpa web</button>':''}</div></div>`).join('');
  document.querySelectorAll('.msg.user').forEach(el=>{let t;const start=()=>t=setTimeout(()=>openSheet(+el.dataset.i,el),450);el.addEventListener('touchstart',start,{passive:true});el.addEventListener('touchend',()=>clearTimeout(t));el.addEventListener('touchmove',()=>clearTimeout(t),{passive:true});el.addEventListener('contextmenu',e=>{e.preventDefault();openSheet(+el.dataset.i,el)})});
  document.querySelectorAll('.acts button').forEach(b=>b.onclick=()=>act(b.dataset.act,+b.closest('.msg').dataset.i));
  $('main').scrollTop=$('main').scrollHeight}
@@ -167,24 +167,45 @@ function persist(){save(LS.s,sessions)}
 async function act(kind,i){const s=active(),m=s.messages[i];
  if(kind==='copy'){await navigator.clipboard?.writeText(m.content);toast('Disalin')}
  if(kind==='share'){navigator.share?navigator.share({text:m.content}):(await navigator.clipboard?.writeText(m.content),toast('Disalin'))}
- if(kind==='refresh'){const prev=[...s.messages.slice(0,i)].reverse().find(x=>x.role==='user');if(prev)ask(prev.content,true)}}
+ if(kind==='refresh'){const prev=[...s.messages.slice(0,i)].reverse().find(x=>x.role==='user');if(prev)ask(prev.content,true)}
+ if(kind==='retryNoWeb'){const prev=[...s.messages.slice(0,i)].reverse().find(x=>x.role==='user');if(prev){window.__szNoWebOnce=true;ask(prev.content,true)}}}
 
 function recordUsage(tokens){const u=load('sanzzai_api_usage_v1',{});const d=new Date().toISOString().slice(0,10);u[d]=u[d]||{};u[d][settings.provider]=(u[d][settings.provider]||0)+tokens;save('sanzzai_api_usage_v1',u)}
+window.__szLastSources=[];window.__szLastWebNote='';
+function szWebOn(maxTok){return settings.webSearch!==false&&!window.__szNoWebOnce&&maxTok!==1&&(settings.provider==='gemini'||settings.provider==='openai')}
+function szAddSource(list,title,url){if(!url||!/^https?:\/\//.test(url))return;if(list.some(x=>x.url===url))return;list.push({title:title||url,url:url})}
+async function szErr(r,label){let t='';try{t=await r.text()}catch(e){}let msg='';try{msg=JSON.parse(t).error?.message||''}catch(e){}throw new Error(label+' gagal (HTTP '+r.status+')'+(msg?': '+msg.slice(0,180):''))}
 async function callAI(hist,maxTok,onText){
  if(!settings.apiKey)throw new Error('API Key belum diatur.');
  let full='';
  if(settings.provider==='gemini'){
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:streamGenerateContent?alt=sse&key=${settings.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:settings.system}]},contents:hist.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),generationConfig:{temperature:+settings.temp,...(maxTok?{maxOutputTokens:maxTok}:{})}})});
-  if(!r.ok)throw new Error('HTTP '+r.status);
+  const web=szWebOn(maxTok),srcs=[];window.__szLastSources=[];window.__szLastWebNote=settings.webSearch!==false&&!web&&maxTok!==1?'':'';
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:streamGenerateContent?alt=sse&key=${settings.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:settings.system+(web?'\nGunakan pencarian web untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.':'')}]},contents:hist.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),...(web?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:+settings.temp,...(maxTok?{maxOutputTokens:maxTok}:{})}})});
+  if(!r.ok)await szErr(r,web?'Cari Web Gemini':'Gemini');
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
-   for(const line of buf.split('\n')){if(line.startsWith('data:')){try{const j=JSON.parse(line.slice(5));full+=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';onText&&onText(full)}catch(e){}}}
+   for(const line of buf.split('\n')){if(line.startsWith('data:')){try{const j=JSON.parse(line.slice(5));full+=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';(j.candidates?.[0]?.groundingMetadata?.groundingChunks||[]).forEach(c=>szAddSource(srcs,c.web?.title,c.web?.uri));window.__szLastSources=srcs;onText&&onText(full)}catch(e){}}}
    buf=buf.slice(buf.lastIndexOf('\n')+1)}
+ }else if(settings.provider==='openai'&&szWebOn(maxTok)){
+  const srcs=[];window.__szLastSources=[];window.__szLastWebNote='';
+  const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_output_tokens:maxTok}:{}),instructions:settings.system+'\nGunakan web search untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.',input:hist.map(m=>({role:m.role,content:m.content})),tools:[{type:'web_search'}]})});
+  if(!r.ok)await szErr(r,'Cari Web OpenAI (model mungkin tidak mendukung web search)');
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+   const lines=buf.split('\n');buf=lines.pop();
+   for(const line of lines){if(line.startsWith('data:')&&!line.includes('[DONE]')){try{const j=JSON.parse(line.slice(5));
+    if(j.type==='response.output_text.delta'){full+=j.delta||'';onText&&onText(full)}
+    if(j.type==='response.output_text.annotation.added'&&j.annotation?.type==='url_citation')szAddSource(srcs,j.annotation.title,j.annotation.url);
+    if(j.type==='response.completed'){(j.response?.output||[]).forEach(o=>(o.content||[]).forEach(c=>(c.annotations||[]).forEach(a=>{if(a.type==='url_citation')szAddSource(srcs,a.title,a.url)})))}
+    if(j.type==='error')throw new Error('Cari Web OpenAI gagal: '+(j.message||'stream error'));
+    window.__szLastSources=srcs}catch(e){if(/Cari Web/.test(e.message))throw e}}}}
  }else{
+  window.__szLastSources=[];
+  window.__szLastWebNote=(settings.webSearch!==false&&maxTok!==1&&(settings.provider==='openrouter'||settings.provider==='custom'))?'Cari Web belum didukung untuk '+(settings.provider==='openrouter'?'OpenRouter':'Custom')+' — jawaban ini tanpa pencarian web, info terbaru bisa tidak akurat. Pakai Gemini atau OpenAI untuk Cari Web.':'';
   const base=settings.provider==='custom'?(settings.baseUrl||'').replace(/\/$/,''):settings.provider==='openrouter'?'https://openrouter.ai/api/v1':'https://api.openai.com/v1';
   if(!base)throw new Error('Base URL custom kosong.');
   const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_tokens:maxTok}:{}),messages:[{role:'system',content:settings.system},...hist.map(m=>({role:m.role,content:m.content}))]})});
-  if(!r.ok)throw new Error('HTTP '+r.status);
+  if(!r.ok)await szErr(r,settings.provider==='openai'?'OpenAI':settings.provider);
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
    const lines=buf.split('\n');buf=lines.pop();
@@ -198,8 +219,12 @@ async function ask(text,refresh){let s=active();
  if(!refresh)s.messages.push({role:'user',content:text,ts:Date.now()});
  const ai={role:'assistant',content:'…',ts:Date.now()};s.messages.push(ai);s.updatedAt=Date.now();persist();renderChat();renderHist();
  if(!settings.apiKey){ai.content='API Key belum diatur. Buka Pengaturan → API Key & Koneksi untuk menghubungkan provider.';persist();renderChat();return}
+ const webAttempt=settings.webSearch!==false&&!window.__szNoWebOnce&&(settings.provider==='gemini'||settings.provider==='openai');
  try{ai.content='';await callAI(s.messages.slice(0,-1),0,t=>{ai.content=t;let el=document.querySelector('.msg:last-child');if(el&&el.classList.contains('thinking')){if(!t.trim())return;renderChat();el=document.querySelector('.msg:last-child')}if(el){const tn=[...el.childNodes].find(n=>n.nodeType===3);if(tn)tn.textContent=t;else el.insertBefore(document.createTextNode(t),el.querySelector('.acts'))}$('main').scrollTop=$('main').scrollHeight});
-  if(!ai.content)ai.content='Tidak ada jawaban.'}catch(e){ai.content='Gagal: '+e.message}
+  ai.sources=window.__szLastSources||[];ai.webNote=window.__szLastWebNote||'';
+  if(webAttempt&&!ai.sources.length)ai.webNote='Cari Web aktif, tapi provider tidak mengembalikan sumber untuk jawaban ini.';
+  if(!ai.content)ai.content='Tidak ada jawaban.'}catch(e){ai.content='Gagal: '+e.message+(webAttempt?'\n\nCari Web mungkin penyebabnya (model tidak mendukung, kuota pencarian habis, atau jaringan). Kamu bisa coba lagi tanpa web.':'');ai.retryNoWeb=!!webAttempt}
+ window.__szNoWebOnce=false;
  persist();renderChat()}
 $('composer').onsubmit=e=>{e.preventDefault();const v=$('prompt').value.trim();if(!v)return;$('prompt').value='';ask(v)};
 $('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('composer').requestSubmit()});
@@ -209,7 +234,7 @@ $('openDrawer').onclick=()=>{renderHist();document.body.classList.add('drawer-op
 $('drawerScrim').onclick=()=>document.body.classList.remove('drawer-open');
 $('search').oninput=renderHist;
 $('fsBtn').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
-const cats=[['api','API Key & Koneksi','Provider dan kunci'],['behavior','Perilaku AI','Instruksi dan kreativitas'],['stats','Statistik Pemakaian','Token per provider'],['data','Data','Ekspor dan hapus'],['privacy','Privasi & PIN','Kunci aplikasi'],['display','Tampilan','Glass dan orb'],['icon','Ikon Aplikasi','Logo SanzzAI'],['about','Tentang','SanzzAI']];
+const cats=[['api','API Key & Koneksi','Provider dan kunci'],['behavior','Perilaku AI','Instruksi dan kreativitas'],['stats','Statistik Pemakaian','Token per provider'],['data','Data','Ekspor dan hapus'],['privacy','Privasi & PIN','Kunci aplikasi'],['display','Tampilan','Glass dan orb'],['about','Tentang','SanzzAI']];
 function settingsHome(){$('view-settings').innerHTML=`<button class="back" id="setBack">‹ Kembali</button><div class="set-title">Pengaturan</div><div class="group">${cats.map(c=>`<button class="row" data-cat="${c[0]}"><span>${c[1]}<small>${c[2]}</small></span><span class="chev">›</span></button>`).join('')}</div>`;
  $('setBack').onclick=()=>renderChat();
  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>settingsPage(b.dataset.cat));show('settings')}
@@ -219,7 +244,7 @@ function settingsPage(cat){const v=$('view-settings');const head=t=>`<button cla
  if(cat==='stats'){const u=load('sanzzai_api_usage_v1',{});const rows=Object.entries(u).map(([d,v])=>`<button class="row"><span>${esc(d)}<small>${Object.entries(v).map(([p,n])=>esc(p)+': '+n+' token').join(' · ')}</small></span></button>`).join('');v.innerHTML=head('Statistik Pemakaian')+`<div class="group">${rows||'<div class="notice">Belum ada pemakaian tercatat.</div>'}</div><p class="notice">Estimasi dari panjang teks bila provider tidak mengirim usage.</p>`}
  if(cat==='data')v.innerHTML=head('Data')+`<div class="group"><button class="row" id="exportBtn"><span>Ekspor chat<small>Unduh JSON data lokal</small></span><span class="chev">›</span></button><button class="row" id="clearBtn"><span style="color:var(--red)">Hapus semua chat</span></button></div>`;
  if(cat==='privacy')v.innerHTML=head('Privasi & PIN')+`<div class="field"><label>PIN baru (4–6 digit, kosongkan untuk hapus)</label><input id="fPin" inputmode="numeric" maxlength="6"></div><button class="primary" id="fSave">Simpan PIN</button><p class="notice">PIN hanya tersimpan sebagai hash di perangkat ini.</p>`;
- if(cat==='about')v.innerHTML=head('Tentang')+`<div class="hero"><div class="orb" aria-hidden="true"></div><h1>SanzzAI</h1><p>Asisten AI personal oleh Rifaldi. Data chat tersimpan lokal di perangkat.</p></div>`;
+ if(cat==='about')v.innerHTML=head('Tentang')+`<div class="about-hero"><img class="about-logo" src="icon-192.png" alt="Logo SanzzAI"><h1>SanzzAI</h1><p>Chat AI pakai API key kamu sendiri.</p><span class="about-ver">Versi 2.3</span></div><div class="group about-group"><div class="row"><span>Dibuat oleh<small>Rifaldi</small></span></div><div class="row"><span>Sistem AI<small>BYOK — Gemini, OpenAI, OpenRouter, Custom</small></span></div><div class="row"><span>Data<small>Chat, kunci, dan pengaturan tersimpan lokal di perangkat ini</small></span></div><div class="row"><span>Privasi<small>PIN kunci aplikasi, tanpa akun</small></span></div><div class="row"><span>Fitur<small>Streaming, lampiran foto &amp; file, wallpaper kaca, statistik token</small></span></div></div><p class="notice">SanzzAI adalah proyek personal Rifaldi. Biaya pemakaian mengikuti provider API key yang kamu pakai.</p>`;
  $('catBack').onclick=settingsHome;
  const saveBtn=$('fSave');if(saveBtn)saveBtn.onclick=async()=>{
   if(cat==='api'){settings.provider=$('fProvider').value;settings.apiKey=$('fKey').value.trim();settings.model=$('fModel').value.trim();settings.baseUrl=$('fBase').value.trim()}
@@ -563,9 +588,8 @@ pre,table{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.18);bord
  try{var c=cats.find(function(x){return x[0]==='display'});if(c){c[1]='Wallpaper';c[2]='Ganti latar kaca'}}catch(e){}
  var orig=settingsPage;
  settingsPage=function(cat){
-  if(cat!=='display'&&cat!=='icon'){orig(cat);return}
+  if(cat!=='display'){orig(cat);return}
   var v=document.getElementById('view-settings');
-  if(cat==='icon'){v.innerHTML='<button class="back" id="catBack">‹ Pengaturan</button><div class="set-title">Ikon Aplikasi</div><div class="notice" style="text-align:center;padding:26px"><div class="logo" style="width:64px;height:64px;font-size:32px;margin:0 auto 12px">S</div>Logo SanzzAI lama tetap dipakai.</div>';document.getElementById('catBack').onclick=settingsHome;show('settings');return}
   var cur=current();
   v.innerHTML='<button class="back" id="catBack">‹ Pengaturan</button><div class="set-title">Wallpaper</div>'
    +'<div class="wp-grid">'+Object.keys(WPS).map(function(k){return '<button class="wp-item'+(cur===k?' on':'')+'" data-wp="'+k+'"><div class="wp-thumb" style="background:'+WPS[k][1]+'"></div><span>'+WPS[k][0]+'</span></button>'}).join('')+'</div>'
@@ -908,4 +932,1019 @@ logoAI();var msgs=document.getElementById('msgs');if(msgs)new MutationObserver(l
 #msgs .msg:not(.user):not(.thinking){position:relative;padding-left:52px}
 #msgs .msg:not(.user):not(.thinking) .ai-logo{position:absolute;left:16px;top:13px;width:26px;height:26px;margin:0;border-radius:8px;vertical-align:baseline;flex:none}
 </style>
+<style id="sz-visionos-v12">
+/* Panel full layar: tanpa bungkus frame HP (tanpa padding shell, radius, border, shadow bezel) */
+#shell{padding:0!important;height:100dvh}
+#stage{border-radius:0!important;border:0!important;box-shadow:none!important;height:100%}
+header{margin:calc(10px + env(safe-area-inset-top)) 20px 0}
+/* Riwayat: edit nama + hapus per chat + hapus semua */
+.hist-item{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:4px 6px 4px 4px;border-radius:16px;border:1px solid transparent}
+.hist-item.on{background:rgba(255,255,255,.17);border-color:rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.28);position:relative}
+.hist-item.on::before{content:"";position:absolute;left:5px;top:22%;bottom:22%;width:3px;border-radius:99px;background:#0A84FF}
+.hist .hist-main{width:auto;flex:1;min-width:0;text-align:left;padding:7px 8px 7px 12px;border-radius:12px;color:#FFF;font-size:13.5px;white-space:normal;overflow:visible}
+.hist-main .hist-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.hist-main small{display:block;color:rgba(255,255,255,.66);font-size:11px;margin-top:2px}
+.hist .hist-act{flex:0 0 auto;width:32px;height:32px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.32);color:#FFF}
+.hist-act svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.hist-act:active{transform:scale(.92)}
+.hist-act.del{color:#FF8A80;background:rgba(255,69,58,.16);border-color:rgba(255,138,128,.38)}
+.hist-rename{width:100%;background:rgba(255,255,255,.16);border:1px solid rgba(140,200,255,.55);border-radius:10px;padding:6px 9px;color:#FFF;font-size:13.5px;font-weight:600;outline:none;box-shadow:0 0 0 3px rgba(10,132,255,.28)}
+#clearHistBtn{width:100%;margin:8px 0 2px;min-height:46px;border-radius:16px;color:#FF8A80;font-size:13.5px;font-weight:650;background:rgba(255,69,58,.14);border:1px solid rgba(255,138,128,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+#clearHistBtn:active{transform:scale(.98)}
+#clearHistBtn[hidden]{display:none}
+</style>
+<script id="sz-visionos-v12-js">(function(){
+ var pencil='<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+ var trash='<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+ // Tombol hapus semua riwayat di drawer
+ var hist=document.querySelector('.hist');
+ var clearBtn=document.getElementById('clearHistBtn');
+ if(hist&&!clearBtn){
+  clearBtn=document.createElement('button');
+  clearBtn.id='clearHistBtn';clearBtn.type='button';clearBtn.textContent='Hapus semua riwayat';
+  hist.appendChild(clearBtn);
+  clearBtn.onclick=function(){
+   if(!sessions.length)return;
+   if(!confirm('Hapus semua riwayat chat? Tindakan ini tidak bisa dibatalkan.'))return;
+   sessions=[];activeId=null;localStorage.removeItem(LS.a);persist();
+   var rl=document.getElementById('homeRecentList');if(rl)rl.innerHTML='<div class="notice">Belum ada chat</div>';
+   renderHist();show('home');renderHome();toast('Semua riwayat dihapus');
+  };
+ }
+ function syncClear(){if(clearBtn)clearBtn.hidden=!sessions.length}
+ function deleteChat(id){
+  var s=sessions.find(function(x){return x.id===id});if(!s)return;
+  if(!confirm('Hapus chat "'+s.title+'"?'))return;
+  sessions=sessions.filter(function(x){return x.id!==id});
+  if(activeId===id){activeId=null;localStorage.removeItem(LS.a);show('home');renderHome()}
+  persist();renderHist();toast('Chat dihapus');
+ }
+ function renameChat(item,id){
+  var s=sessions.find(function(x){return x.id===id});if(!s)return;
+  var titleEl=item.querySelector('.hist-title');if(!titleEl||item.querySelector('.hist-rename'))return;
+  var input=document.createElement('input');
+  input.className='hist-rename';input.value=s.title;input.maxLength=80;
+  input.setAttribute('aria-label','Nama chat baru');
+  titleEl.replaceWith(input);input.focus();input.select();
+  var done=false;
+  function commit(saveIt){
+   if(done)return;done=true;
+   var name=input.value.trim();
+   if(saveIt&&name&&name!==s.title){
+    s.title=name;s.updatedAt=Date.now();persist();
+    if(activeId===id)document.getElementById('title').textContent=name;
+    toast('Nama chat diganti');
+   }
+   renderHist();
+  }
+  input.addEventListener('keydown',function(e){
+   if(e.key==='Enter'){e.preventDefault();commit(true)}
+   else if(e.key==='Escape'){e.preventDefault();commit(false)}
+  });
+  input.addEventListener('blur',function(){commit(true)});
+  input.addEventListener('click',function(e){e.stopPropagation()});
+ }
+ // Render riwayat dengan tombol edit nama + hapus per chat
+ renderHist=function(){
+  var q=document.getElementById('search').value.toLowerCase();
+  var rows=sessions.filter(function(s){return s.title.toLowerCase().includes(q)});
+  document.getElementById('histList').innerHTML=rows.map(function(s){
+   return '<div class="hist-item'+(s.id===activeId?' on':'')+'" data-id="'+s.id+'">'
+    +'<button type="button" class="hist-main" data-open="'+s.id+'"><span class="hist-title">'+esc(s.title)+'</span><small>'+new Date(s.updatedAt).toLocaleDateString('id-ID')+'</small></button>'
+    +'<button type="button" class="hist-act rename" data-rename="'+s.id+'" aria-label="Edit nama chat">'+pencil+'</button>'
+    +'<button type="button" class="hist-act del" data-delete="'+s.id+'" aria-label="Hapus chat">'+trash+'</button></div>';
+  }).join('')||'<div class="notice">Belum ada chat</div>';
+  document.querySelectorAll('#histList [data-open]').forEach(function(b){
+   b.onclick=function(){activeId=b.dataset.open;localStorage.setItem(LS.a,activeId);document.body.classList.remove('drawer-open');renderChat()};
+  });
+  document.querySelectorAll('#histList [data-rename]').forEach(function(b){
+   b.onclick=function(e){e.stopPropagation();renameChat(b.closest('.hist-item'),b.dataset.rename)};
+  });
+  document.querySelectorAll('#histList [data-delete]').forEach(function(b){
+   b.onclick=function(e){e.stopPropagation();deleteChat(b.dataset.delete)};
+  });
+  syncClear();
+ };
+ renderHist();
+})();
+</script>
+<style id="sz-no-left-peek">/* Drawer tertutup harus keluar layar penuh: left:12px + shadow tidak boleh peek */
+#drawer{transform:translateX(calc(-100% - 40px))!important;visibility:hidden;transition:transform .45s cubic-bezier(.22,1.12,.3,1),visibility 0s linear .45s}
+body.drawer-open #drawer{transform:none!important;visibility:visible;transition:transform .45s cubic-bezier(.22,1.12,.3,1),visibility 0s}
+</style>
+<style id="sz-visionos-v13">
+/* Penanda riwayat aktif: highlight kaca, bukan garis biru solid */
+.hist button.on,.hist-item.on{background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(140,200,255,.13) 55%,rgba(255,255,255,.10));border-color:rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.48),inset 0 -10px 18px rgba(30,90,180,.16),0 10px 24px rgba(0,20,60,.24);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%)}
+.hist button.on::before,.hist-item.on::before{content:"";position:absolute;left:5px;top:18%;bottom:18%;width:4px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(170,220,255,.55) 45%,rgba(90,170,255,.28));border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -4px 7px rgba(40,120,220,.28),0 0 12px rgba(140,205,255,.55);backdrop-filter:blur(8px) saturate(180%);-webkit-backdrop-filter:blur(8px) saturate(180%)}
+</style>
+<style id="sz-about">
+.about-hero{text-align:center;padding:18px 8px 20px}
+.about-logo{width:88px;height:88px;border-radius:24px;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.about-hero h1{font-size:28px;font-weight:750;letter-spacing:-.6px;margin:14px 0 4px}
+.about-hero p{color:rgba(255,255,255,.85);font-size:14.5px;margin:0 0 12px}
+.about-ver{display:inline-block;padding:5px 14px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);backdrop-filter:blur(16px);font-size:12.5px;font-weight:650}
+.about-group .row{cursor:default}
+</style>
+
+<style id="sz-pick-sheet">
+/* Opsi Pengaturan full buatan aplikasi: tombol kaca + sheet kecil kaca, tanpa dropdown bawaan OS */
+.sz-pick{width:100%;display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;text-align:left;color:#FFF;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.09));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -10px 18px rgba(30,90,180,.14),0 10px 24px rgba(0,20,60,.22);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);transition:transform .12s ease-out,background .16s ease}
+.sz-pick:active{transform:scale(.985);background:rgba(255,255,255,.24)}
+.sz-pick .pv{flex:1;min-width:0}
+.sz-pick .pv b{display:block;font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sz-pick .pv small{display:block;color:rgba(255,255,255,.68);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sz-pick .pchev{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.42)}
+.sz-pick .pchev svg{width:14px;height:14px;stroke:#FFF;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#szPickWrap{position:fixed;inset:0;z-index:70;display:none}
+#szPickWrap.on{display:block}
+#szPickScrim{position:absolute;inset:0;background:rgba(6,10,18,.16);backdrop-filter:blur(4px) saturate(120%);-webkit-backdrop-filter:blur(4px) saturate(120%);animation:szFade .35s ease both}
+#szPick{position:absolute;width:min(324px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:8px;border-radius:26px;background:linear-gradient(165deg,rgba(58,72,96,.88),rgba(26,36,50,.94));border:1px solid rgba(255,255,255,.34);backdrop-filter:blur(30px) saturate(175%);-webkit-backdrop-filter:blur(30px) saturate(175%);box-shadow:0 34px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.28),inset 0 18px 34px -18px rgba(190,220,255,.55),inset 0 -18px 30px rgba(0,10,30,.35);transform-origin:top center;animation:szSheetIn .48s cubic-bezier(.22,1.18,.32,1) both;scrollbar-width:none}
+#szPick::-webkit-scrollbar{display:none}
+#szPick::before{content:"";position:absolute;left:-18%;right:-18%;top:-46%;height:78%;pointer-events:none;background:radial-gradient(ellipse 62% 100% at 50% 0%,rgba(255,255,255,.42),rgba(190,220,255,.20) 42%,rgba(140,200,255,.07) 68%,transparent 100%);filter:blur(10px)}
+#szPick::after{content:"";position:absolute;left:14%;right:14%;top:0;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55) 32%,rgba(255,255,255,.85) 50%,rgba(255,255,255,.55) 68%,transparent);filter:blur(.6px);opacity:.9}
+#szPick .grab{position:relative;width:38px;height:5px;border-radius:99px;background:rgba(255,255,255,.42);margin:4px auto 8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+#szPick .prev{position:relative;margin:0 2px 6px;padding:10px 12px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.10);color:rgba(255,255,255,.92);font-size:13px;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
+#szPick .prev small{display:block;color:rgba(255,255,255,.66);font-size:11px;font-weight:500;margin-top:2px}
+#szPick button.opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:9px 12px;border-radius:16px;font-size:14.5px;font-weight:600;color:#FFF;text-align:left;background:none;border:0;transition:background .16s ease,transform .12s ease-out}
+#szPick button.opt+button.opt{border-top:1px solid rgba(255,255,255,.12)}
+#szPick button.opt:active{background:rgba(255,255,255,.18);transform:scale(.98)}
+#szPick button.opt.sel{background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(140,200,255,.13) 55%,rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.48),inset 0 -10px 18px rgba(30,90,180,.16)}
+#szPick .sic{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 6px 14px rgba(0,0,0,.22);flex:0 0 auto;font-size:13px;font-weight:750}
+#szPick .ov{flex:1;min-width:0}
+#szPick .ov b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#szPick .ov small{display:block;color:rgba(255,255,255,.66);font-size:11.5px;font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#szPick .chk{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#0A84FF;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 14px rgba(10,132,255,.4)}
+#szPick .chk svg{width:13px;height:13px;stroke:#FFF;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){#szPick{animation:none!important}}
+</style>
+<script id="sz-pick-sheet-js">(function(){
+ var PROVIDERS=[
+  ['gemini','Gemini','Google AI Studio','G'],
+  ['openai','OpenAI','API resmi OpenAI','O'],
+  ['openrouter','OpenRouter','Banyak model, satu kunci','R'],
+  ['custom','Custom','OpenAI-compatible, Base URL sendiri','C']];
+ var MODELS={
+  gemini:[['gemini-flash-latest','Cepat, bawaan'],['gemini-flash-lite-latest','Paling ringan']],
+  openai:[['gpt-4o-mini','Cepat, bawaan'],['gpt-4o','Paling pintar'],['gpt-4.1-mini','Seimbang']],
+  openrouter:[['openai/gpt-4o-mini','OpenAI lewat OpenRouter'],['google/gemini-2.5-flash','Gemini lewat OpenRouter'],['anthropic/claude-sonnet-4','Claude lewat OpenRouter']],
+  custom:[]};
+ var chev='<svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>';
+ var check='<svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>';
+ var wrap=document.createElement('div');wrap.id='szPickWrap';
+ wrap.innerHTML='<div id="szPickScrim"></div><div id="szPick" role="listbox" aria-label="Pilih opsi"></div>';
+ document.body.appendChild(wrap);
+ var sheet=wrap.querySelector('#szPick');
+ function closePick(){wrap.classList.remove('on')}
+ wrap.querySelector('#szPickScrim').onclick=closePick;
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePick()});
+ function openPick(title,sub,options,current,anchor,onPick){
+  sheet.innerHTML='<div class="grab"></div><div class="prev">'+esc(title)+'<small>'+esc(sub)+'</small></div>'
+   +options.map(function(o){
+     var sel=o[0]===current;
+     return '<button type="button" role="option" aria-selected="'+sel+'" data-v="'+esc(o[0])+'" class="opt'+(sel?' sel':'')+'">'
+      +'<span class="sic">'+esc(o[3]||o[1].charAt(0).toUpperCase())+'</span>'
+      +'<span class="ov"><b>'+esc(o[1])+'</b>'+(o[2]?'<small>'+esc(o[2])+'</small>':'')+'</span>'
+      +(sel?'<span class="chk">'+check+'</span>':'')+'</button>';
+   }).join('');
+  wrap.classList.add('on');
+  var r=anchor.getBoundingClientRect(),W=sheet.offsetWidth,H=sheet.offsetHeight;
+  sheet.style.left=Math.max(12,Math.min(window.innerWidth-W-12,r.left+(r.width-W)/2))+'px';
+  var top=r.bottom+8;
+  if(top+H>window.innerHeight-12)top=Math.max(12,r.top-H-8);
+  sheet.style.top=top+'px';
+  sheet.querySelectorAll('button.opt').forEach(function(b){b.onclick=function(){closePick();onPick(b.dataset.v)}});
+ }
+ function pickButton(id,label,desc){
+  var b=document.createElement('button');
+  b.type='button';b.className='sz-pick';b.id=id;
+  b.setAttribute('aria-haspopup','listbox');
+  b.innerHTML='<span class="pv"><b>'+esc(label)+'</b><small>'+esc(desc)+'</small></span><span class="pchev">'+chev+'</span>';
+  return b;
+ }
+ function setPick(b,label,desc){
+  b.querySelector('.pv b').textContent=label;
+  b.querySelector('.pv small').textContent=desc;
+ }
+ var orig=settingsPage;
+ settingsPage=function(cat){
+  orig(cat);
+  if(cat!=='api')return;
+  var sel=document.getElementById('fProvider');
+  var modelInput=document.getElementById('fModel');
+  if(!sel||!modelInput)return;
+  // Provider: select native -> input tersembunyi (nilai tetap dibaca tombol Simpan) + tombol kaca
+  var hidden=document.createElement('input');
+  hidden.type='hidden';hidden.id='fProvider';hidden.value=settings.provider;
+  var prov=PROVIDERS.find(function(x){return x[0]===settings.provider})||PROVIDERS[0];
+  var provBtn=pickButton('fProviderBtn',prov[1],prov[2]);
+  sel.replaceWith(hidden);hidden.after(provBtn);
+  // Model: input teks -> input tersembunyi + tombol kaca + kolom tulis sendiri (sembunyi kecuali dipilih)
+  var mHidden=document.createElement('input');
+  mHidden.type='hidden';mHidden.id='fModel';mHidden.value=settings.model;
+  var presets=MODELS[hidden.value]||[];
+  var isPreset=presets.some(function(x){return x[0]===settings.model});
+  var modelBtn=pickButton('fModelBtn',settings.model||'Pilih model',isPreset?'Model bawaan provider':'Model tulisan sendiri');
+  var custom=document.createElement('input');
+  custom.id='fModelCustom';custom.placeholder='Tulis nama model…';custom.value=isPreset?'':settings.model;
+  custom.style.marginTop='10px';custom.style.display=isPreset?'none':'';
+  custom.setAttribute('aria-label','Nama model sendiri');
+  modelInput.replaceWith(mHidden);mHidden.after(modelBtn);modelBtn.after(custom);
+  custom.addEventListener('input',function(){
+   mHidden.value=custom.value.trim();
+   setPick(modelBtn,mHidden.value||'Pilih model','Model tulisan sendiri');
+  });
+  function syncBase(){
+   var bw=document.getElementById('baseWrap');
+   if(bw)bw.style.display=hidden.value==='custom'?'':'none';
+  }
+  syncBase();
+  provBtn.onclick=function(){
+   openPick('Provider','Pilih layanan AI untuk API key kamu',PROVIDERS,hidden.value,provBtn,function(v){
+    hidden.value=v;
+    var p=PROVIDERS.find(function(x){return x[0]===v});
+    setPick(provBtn,p[1],p[2]);syncBase();
+    // Ganti provider: model ikut bawaan provider itu bila model lama bukan presetnya
+    var list=MODELS[v]||[];
+    if(list.length&&!list.some(function(x){return x[0]===mHidden.value})){
+     mHidden.value=list[0][0];custom.value='';custom.style.display='none';
+     setPick(modelBtn,list[0][0],'Model bawaan provider');
+    }
+    if(!list.length){custom.style.display='';custom.value=mHidden.value}
+   });
+  };
+  modelBtn.onclick=function(){
+   var list=(MODELS[hidden.value]||[]).map(function(x){return [x[0],x[0],x[1],'M']});
+   list.push(['__custom__','Tulis model sendiri…','Nama model apa pun dari provider','✎']);
+   var cur=list.some(function(x){return x[0]===mHidden.value})?mHidden.value:'__custom__';
+   openPick('Model','Pilih model untuk provider ini',list,cur,modelBtn,function(v){
+    if(v==='__custom__'){
+     custom.style.display='';custom.value=mHidden.value;custom.focus();
+     setPick(modelBtn,mHidden.value||'Pilih model','Model tulisan sendiri');
+    }else{
+     mHidden.value=v;custom.value='';custom.style.display='none';
+     setPick(modelBtn,v,'Model bawaan provider');
+    }
+   });
+  };
+ };
+})();
+</script>
+<style id="sz-visionos-v14">
+/* v14: animasi diperhalus — hanya transform/opacity, spring lembut, hemat HP lemah */
+:root{--sz-spring:cubic-bezier(.32,1.18,.36,1);--sz-ease:cubic-bezier(.25,.9,.3,1)}
+button,.tile,.row,.hist button,.drawer-nav button{transition:transform .16s var(--sz-ease),background-color .2s var(--sz-ease),border-color .2s var(--sz-ease),opacity .2s var(--sz-ease)}
+button:active,.tile:active,.row:active{transform:scale(.975)}
+#drawer{transition:transform .52s var(--sz-spring);will-change:transform}
+#drawerScrim{transition:opacity .38s var(--sz-ease)}
+#sheet{animation:szSheetIn .5s var(--sz-spring) both;will-change:transform,opacity}
+#szPick{animation:szSheetIn .5s var(--sz-spring) both;will-change:transform,opacity}
+#sheetScrim,#szPickScrim{animation:szFade .32s var(--sz-ease) both}
+.view.on{animation:szViewIn .44s var(--sz-spring) both}
+@keyframes szViewIn{from{opacity:0;transform:translateY(12px) scale(.995)}to{opacity:1;transform:none}}
+.hero{animation:szViewIn .5s var(--sz-spring) both}
+#suggest .tile{animation:szTileIn .55s var(--sz-spring) both}
+#suggest .tile:nth-child(2){animation-delay:.05s}#suggest .tile:nth-child(3){animation-delay:.1s}#suggest .tile:nth-child(4){animation-delay:.15s}
+@keyframes szTileIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+#msgs .msg:last-child{animation:szMsgIn .42s var(--sz-spring) both}
+@keyframes szMsgIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+#composer{transition:transform .3s var(--sz-spring),border-color .25s var(--sz-ease),box-shadow .3s var(--sz-ease)}
+#composer:focus-within{transform:translateY(-2px)}
+#send{transition:transform .18s var(--sz-spring),opacity .2s var(--sz-ease),box-shadow .25s var(--sz-ease);opacity:.55}
+#composer.has-text #send{opacity:1;transform:scale(1.06)}
+#composer.has-text #send:active{transform:scale(.92)}
+#attachBtn{transition:transform .18s var(--sz-spring),background-color .2s var(--sz-ease)}
+#attachBtn:active{transform:scale(.9) rotate(45deg)}
+#toast{transition:opacity .3s var(--sz-ease),transform .48s var(--sz-spring)}
+.typing i{animation:szTp 1.15s var(--sz-ease) infinite}
+.sz-stagger>*{animation:szViewIn .48s var(--sz-spring) both}
+.sz-stagger>*:nth-child(2){animation-delay:.04s}.sz-stagger>*:nth-child(3){animation-delay:.08s}
+.sz-stagger>*:nth-child(4){animation-delay:.12s}.sz-stagger>*:nth-child(5){animation-delay:.16s}
+.sz-stagger>*:nth-child(6){animation-delay:.2s}.sz-stagger>*:nth-child(7){animation-delay:.24s}
+.sz-stagger>*:nth-child(8){animation-delay:.28s}
+/* Kartu kaca bersama Statistik + Perilaku */
+.sz-card{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.18);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 14px 32px rgba(0,0,0,.22);padding:16px;margin:0 0 12px}
+.sz-card h3{margin:0 0 4px;font-size:14.5px;font-weight:700}
+.sz-card .sub{color:rgba(255,255,255,.72);font-size:12px;margin:0 0 14px}
+.sz-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.sz-sum .sz-card{margin:0;padding:14px}
+.sz-sum b{display:block;font-size:21px;font-weight:750;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.sz-sum span{color:rgba(255,255,255,.72);font-size:12px}
+/* Diagram batang 7 hari */
+.sz-chart{display:flex;align-items:flex-end;gap:8px;height:132px;padding-top:18px}
+.sz-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end;min-width:0}
+.sz-bar .v{font-size:10px;color:rgba(255,255,255,.78);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sz-bar .col{width:100%;max-width:34px;border-radius:10px 10px 5px 5px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(120,195,255,.38) 34%,rgba(10,132,255,.62));border:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 20px rgba(10,80,180,.28);transform-origin:bottom;animation:szBarGrow .7s var(--sz-spring) both}
+.sz-bar.today .col{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(140,220,255,.55) 34%,rgba(10,132,255,.85));border-color:rgba(255,255,255,.7)}
+.sz-bar .d{font-size:11px;color:rgba(255,255,255,.72)}
+.sz-bar.today .d{color:#FFF;font-weight:700}
+@keyframes szBarGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+/* Diagram per provider */
+.sz-prov{margin:0 0 13px}.sz-prov:last-child{margin:0}
+.sz-prov .top{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin:0 2px 7px}
+.sz-prov .top small{color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sz-track{height:12px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 3px rgba(0,20,60,.3);overflow:hidden}
+.sz-fill{height:100%;border-radius:99px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6);transform-origin:left;animation:szFillGrow .75s var(--sz-spring) both}
+@keyframes szFillGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.sz-price{display:flex;align-items:center;gap:10px}
+.sz-price input{flex:1;min-width:0;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:11px 14px;color:#FFF;outline:0;font-variant-numeric:tabular-nums}
+.sz-price input:focus{border-color:rgba(255,255,255,.5)}
+/* Perilaku AI: persona chips, segmented, sakelar kaca */
+.sz-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sz-chip{padding:9px 15px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);font-size:13.5px;font-weight:600;color:#FFF}
+.sz-chip.sel{background:linear-gradient(160deg,rgba(255,255,255,.32),rgba(120,195,255,.22));border-color:rgba(255,255,255,.55)}
+.sz-seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 3px rgba(0,20,60,.25)}
+.sz-seg button{flex:1;padding:10px 4px;border-radius:12px;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.78)}
+.sz-seg button.sel{background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(120,195,255,.24));border:1px solid rgba(255,255,255,.45);color:#FFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 18px rgba(0,0,0,.22)}
+.sz-switch-row{display:flex;align-items:center;gap:12px}
+.sz-switch-row .tx{flex:1;min-width:0}.sz-switch-row .tx b{display:block;font-size:14.5px}
+.sz-switch-row .tx small{color:rgba(255,255,255,.72);font-size:12px}
+.sz-switch{flex:0 0 auto;width:56px;height:33px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 2px 6px rgba(0,20,60,.3),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:background-color .3s var(--sz-ease)}
+.sz-switch::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#FFF,rgba(215,235,255,.85));border:1px solid rgba(255,255,255,.8);box-shadow:0 5px 12px rgba(0,0,0,.35);transition:transform .38s var(--sz-spring)}
+.sz-switch.on{background:rgba(10,132,255,.75)}
+.sz-switch.on::after{transform:translateX(23px)}
+.sz-val{display:inline-block;min-width:44px;text-align:center;padding:3px 10px;border-radius:99px;background:rgba(10,132,255,.4);border:1px solid rgba(255,255,255,.35);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.sz-card textarea{width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:13px 15px;color:#FFF;outline:0;resize:vertical;line-height:1.55}
+.sz-card textarea:focus{border-color:rgba(255,255,255,.48)}
+.sz-count{text-align:right;color:rgba(255,255,255,.6);font-size:11.5px;margin-top:6px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.view.on,.hero,#suggest .tile,#msgs .msg:last-child,.sz-stagger>*,.sz-bar .col,.sz-fill{animation:none!important}#drawer,#composer,#toast{transition:none!important}}
+</style>
+<script id="sz-visionos-v14-js">(function(){
+ var $id=function(i){return document.getElementById(i)};
+ // Composer: tombol kirim menyala saat ada teks
+ var prompt=$id('prompt'),composer=$id('composer');
+ if(prompt&&composer){var syncSend=function(){composer.classList.toggle('has-text',!!prompt.value.trim())};
+  prompt.addEventListener('input',syncSend);syncSend()}
+ // Perilaku yang benar-benar dipakai: panjang jawaban, ingatan, streaming bertahap
+ var LEN={singkat:350,sedang:900,panjang:0};
+ var origCall=callAI;
+ callAI=function(hist,maxTok,onText){
+  var mem=+settings.memory||0;
+  var h=mem>0?hist.slice(-mem):hist;
+  var mt=maxTok||LEN[settings.answerLen||'sedang']||0;
+  return origCall(h,mt,settings.stream===false?null:onText);
+ };
+ var PERSONAS=[
+  ['Ringkas','Kamu SanzzAI. Jawab singkat, padat, langsung ke inti.'],
+  ['Ramah','Kamu SanzzAI, asisten yang ramah dan hangat. Jelaskan dengan bahasa santai yang mudah dipahami.'],
+  ['Detail','Kamu SanzzAI. Jawab lengkap dan terstruktur: poin utama, penjelasan, lalu contoh bila membantu.'],
+  ['Tutor','Kamu SanzzAI, tutor sabar. Jelaskan langkah demi langkah, cek pemahaman, beri contoh sederhana.'],
+  ['Koding','Kamu SanzzAI, partner ngoding. Beri kode yang rapi dan jalan, jelaskan singkat kenapa begitu.']
+ ];
+ var PROV={gemini:['Gemini','linear-gradient(90deg,rgba(140,220,255,.85),rgba(10,132,255,.85))'],
+  openai:['OpenAI','linear-gradient(90deg,rgba(160,255,225,.85),rgba(20,180,150,.85))'],
+  openrouter:['OpenRouter','linear-gradient(90deg,rgba(220,190,255,.85),rgba(140,90,255,.85))'],
+  custom:['Custom','linear-gradient(90deg,rgba(255,255,255,.85),rgba(170,200,235,.85))']};
+ function fmt(n){return Math.round(n).toLocaleString('id-ID')}
+ function fmtShort(n){return n>=1000000?(n/1000000).toFixed(1).replace('.',',')+'jt':n>=1000?(n/1000).toFixed(1).replace('.',',')+'rb':String(Math.round(n))}
+ function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+ function renderStats(v){
+  var u=load('sanzzai_api_usage_v1',{});
+  var price=+localStorage.getItem('sanzzai_token_price_v1')||0;
+  var days=[],todayTotal=0,weekTotal=0,allTotal=0,byProv={};
+  for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var k=dayKey(d);
+   var tot=0;Object.keys(u[k]||{}).forEach(function(p){tot+=u[k][p]||0});
+   days.push({k:k,tot:tot,label:d.toLocaleDateString('id-ID',{weekday:'short'}).replace('.',''),today:i===0});
+   weekTotal+=tot;if(i===0)todayTotal=tot}
+  Object.keys(u).forEach(function(k){Object.keys(u[k]||{}).forEach(function(p){
+   allTotal+=u[k][p]||0;byProv[p]=(byProv[p]||0)+(u[k][p]||0)})});
+  var maxDay=Math.max.apply(null,days.map(function(x){return x.tot}).concat([1]));
+  var maxProv=Math.max.apply(null,Object.keys(byProv).map(function(p){return byProv[p]}).concat([1]));
+  var cost=allTotal/1000*price;
+  var provRows=Object.keys(byProv).sort(function(a,b){return byProv[b]-byProv[a]}).map(function(p){
+   var meta=PROV[p]||[p,PROV.custom[1]];var pct=allTotal?Math.round(byProv[p]/allTotal*100):0;
+   return '<div class="sz-prov"><div class="top"><span>'+esc(meta[0])+'</span><small>'+fmt(byProv[p])+' token · '+pct+'%</small></div>'
+    +'<div class="sz-track"><div class="sz-fill" style="width:'+Math.max(3,byProv[p]/maxProv*100)+'%;background:'+meta[1]+'"></div></div></div>'}).join('');
+  var histRows=Object.keys(u).sort().reverse().slice(0,14).map(function(k){
+   var tot=0,parts=[];Object.keys(u[k]||{}).forEach(function(p){tot+=u[k][p]||0;parts.push((PROV[p]?PROV[p][0]:p)+' '+fmt(u[k][p]))});
+   var dt=new Date(k+'T00:00:00');
+   return '<button class="row"><span>'+dt.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})
+    +'<small>'+esc(parts.join(' · '))+'</small></span><span class="sz-val">'+fmtShort(tot)+'</span></button>'}).join('');
+  v.innerHTML='<button class="back" id="catBack">‹ Pengaturan</button><div class="set-title">Statistik Pemakaian</div>'
+   +'<div class="sz-sum">'
+   +'<div class="sz-card"><b>'+fmt(todayTotal)+'</b><span>Token hari ini</span></div>'
+   +'<div class="sz-card"><b>'+fmt(weekTotal)+'</b><span>Token 7 hari</span></div>'
+   +'<div class="sz-card"><b>'+fmt(allTotal)+'</b><span>Total token</span></div>'
+   +'<div class="sz-card"><b>'+(price?'Rp'+fmt(cost):'—')+'</b><span>Estimasi biaya total</span></div></div>'
+   +'<div class="sz-card"><h3>7 hari terakhir</h3><p class="sub">Token per hari, hari ini paling kanan</p><div class="sz-chart">'
+   +days.map(function(x,idx){return '<div class="sz-bar'+(x.today?' today':'')+'"><span class="v">'+(x.tot?fmtShort(x.tot):'')+'</span>'
+     +'<div class="col" style="height:'+Math.max(6,x.tot/maxDay*76)+'px;animation-delay:'+(idx*0.05)+'s"></div><span class="d">'+esc(x.label)+'</span></div>'}).join('')
+   +'</div></div>'
+   +'<div class="sz-card"><h3>Per provider</h3><p class="sub">Bagian token dari tiap layanan AI</p>'
+   +(provRows||'<p class="sub" style="margin:0">Belum ada pemakaian tercatat. Kirim chat pertama untuk mulai menghitung.</p>')+'</div>'
+   +'<div class="sz-card"><h3>Harga token</h3><p class="sub">Untuk estimasi biaya, isi harga per 1.000 token dari providermu (Rp)</p>'
+   +'<div class="sz-price"><input id="szPrice" inputmode="decimal" placeholder="0" value="'+(price||'')+'"><span class="sz-val">/1rb</span></div></div>'
+   +(histRows?'<div class="sec-label">RIWAYAT HARIAN</div><div class="group">'+histRows+'</div>':'')
+   +'<button class="row" id="szResetStats" style="margin-top:12px"><span style="color:var(--red)">Hapus statistik<small>Token tercatat dihapus, chat tetap aman</small></span></button>'
+   +'<p class="notice">Token diestimasi dari panjang teks bila provider tidak mengirim usage. Biaya mengikuti harga yang kamu isi.</p>';
+  $id('catBack').onclick=settingsHome;
+  $id('szPrice').addEventListener('change',function(e){
+   var val=parseFloat(String(e.target.value).replace(',','.'))||0;
+   localStorage.setItem('sanzzai_token_price_v1',val);renderStats(v);toast('Harga token disimpan')});
+  $id('szResetStats').onclick=function(){
+   if(confirm('Hapus semua statistik token?')){localStorage.removeItem('sanzzai_api_usage_v1');renderStats(v);toast('Statistik dihapus')}};
+ }
+ function tempLabel(t){return t<=0.2?'Fokus':t<=0.5?'Seimbang':t<=0.8?'Kreatif':'Liar'}
+ function seg(id,opts,cur){
+  return '<div class="sz-seg" id="'+id+'">'+opts.map(function(o){
+   return '<button type="button" data-v="'+o[0]+'" class="'+(String(cur)===String(o[0])?'sel':'')+'">'+o[1]+'</button>'}).join('')+'</div>'}
+ function bindSeg(id,fn){var el=$id(id);if(!el)return;
+  el.querySelectorAll('button').forEach(function(b){b.onclick=function(){
+   el.querySelectorAll('button').forEach(function(x){x.classList.remove('sel')});
+   b.classList.add('sel');fn(b.dataset.v)}})}
+ function renderBehavior(v){
+  var curPersona=PERSONAS.findIndex(function(p){return p[1]===settings.system});
+  v.innerHTML='<button class="back" id="catBack">‹ Pengaturan</button><div class="set-title">Perilaku AI</div>'
+   +'<div class="sz-card"><h3>Persona</h3><p class="sub">Gaya jawaban bawaan, tetap bisa diubah di instruksi bawah</p><div class="sz-chips" id="szPersona">'
+   +PERSONAS.map(function(p,i){return '<button type="button" class="sz-chip'+(i===curPersona?' sel':'')+'" data-i="'+i+'">'+p[0]+'</button>'}).join('')
+   +'</div></div>'
+   +'<div class="sz-card"><h3>Instruksi sistem</h3><p class="sub">Perintah tetap yang dikirim ke AI di setiap chat</p>'
+   +'<textarea id="fSystem" rows="4">'+esc(settings.system)+'</textarea><div class="sz-count" id="szSysCount"></div></div>'
+   +'<div class="sz-card"><h3>Kreativitas <span class="sz-val" id="szTempVal"></span></h3>'
+   +'<p class="sub" id="szTempDesc"></p><input id="fTemp" type="range" min="0" max="1" step="0.1" value="'+settings.temp+'"></div>'
+   +'<div class="sz-card"><h3>Panjang jawaban</h3><p class="sub">Batas panjang tiap balasan AI</p>'
+   +seg('szLen',[['singkat','Singkat'],['sedang','Sedang'],['panjang','Panjang']],settings.answerLen||'sedang')+'</div>'
+   +'<div class="sz-card"><h3>Ingatan percakapan</h3><p class="sub">Berapa pesan terakhir yang dikirim ke AI</p>'
+   +seg('szMem',[['10','10 pesan'],['30','30 pesan'],['0','Semua']],settings.memory||0)+'</div>'
+   +'<div class="sz-card"><div class="sz-switch-row"><div class="tx"><b>Jawaban bertahap</b><small>Teks muncul sambil AI menulis</small></div>'
+   +'<button type="button" class="sz-switch'+(settings.stream===false?'':' on')+'" id="szStream" aria-label="Jawaban bertahap"></button></div></div>'
+   +'<div class="sz-card"><div class="sz-switch-row"><div class="tx"><b>Cari Web</b><small id="szWebDesc"></small></div>'
+   +'<button type="button" class="sz-switch'+(settings.webSearch===false?'':' on')+'" id="szWeb" aria-label="Cari Web"></button></div>'
+   +'<p class="sub" style="margin:10px 0 0">Untuk cuaca, skor bola, berita, dan info terbaru. Sumber ditampilkan di bawah jawaban. Bisa lebih lama dan memakai kuota pencarian provider.</p></div>'
+   +'<button class="primary" id="fSave">Simpan</button>';
+  $id('catBack').onclick=settingsHome;
+  var webDesc={gemini:'Aktif lewat Google Search grounding Gemini.',openai:'Aktif lewat web search OpenAI, bila model mendukung.',openrouter:'Batas: OpenRouter belum didukung — jawaban tanpa web.',custom:'Batas: Custom belum didukung — jawaban tanpa web.'};
+  $id('szWebDesc').textContent=webDesc[settings.provider]||webDesc.custom;
+  var sys=$id('fSystem'),count=$id('szSysCount');
+  var syncCount=function(){count.textContent=sys.value.length+' karakter'};sys.addEventListener('input',syncCount);syncCount();
+  $id('szPersona').querySelectorAll('.sz-chip').forEach(function(c){c.onclick=function(){
+   $id('szPersona').querySelectorAll('.sz-chip').forEach(function(x){x.classList.remove('sel')});
+   c.classList.add('sel');sys.value=PERSONAS[+c.dataset.i][1];syncCount()}});
+  var temp=$id('fTemp');
+  var syncTemp=function(){var t=+temp.value;$id('szTempVal').textContent=t.toFixed(1);
+   $id('szTempDesc').textContent=tempLabel(t)+' — '+(t<=0.2?'jawaban konsisten dan terprediksi':t<=0.5?'seimbang antara rapi dan variatif':t<=0.8?'lebih variatif dan berani':'paling acak, bisa melantur')};
+  temp.addEventListener('input',syncTemp);syncTemp();
+  var len=settings.answerLen||'sedang',mem=String(settings.memory||0);
+  bindSeg('szLen',function(val){len=val});
+  bindSeg('szMem',function(val){mem=val});
+  var stream=settings.stream!==false,sw=$id('szStream');
+  sw.onclick=function(){stream=!stream;sw.classList.toggle('on',stream)};
+  var web=settings.webSearch!==false,webSw=$id('szWeb');
+  webSw.onclick=function(){web=!web;webSw.classList.toggle('on',web)};
+  $id('fSave').onclick=function(){
+   settings.system=sys.value;settings.temp=temp.value;
+   settings.answerLen=len;settings.memory=+mem;settings.stream=stream;settings.webSearch=web;
+   save(LS.set,settings);toast('Tersimpan');settingsHome()};
+ }
+ var origPage=settingsPage;
+ settingsPage=function(cat){
+  if(cat==='stats'||cat==='behavior'){
+   var v=$id('view-settings');
+   if(cat==='stats')renderStats(v);else renderBehavior(v);
+   v.classList.remove('sz-stagger');void v.offsetWidth;v.classList.add('sz-stagger');
+   show('settings');return;
+  }
+  origPage(cat);
+  var vv=$id('view-settings');
+  if(vv){vv.classList.remove('sz-stagger');void vv.offsetWidth;vv.classList.add('sz-stagger')}
+ };
+ var origHome=settingsHome;
+ settingsHome=function(){origHome();
+  var v=$id('view-settings');
+  if(v){v.classList.remove('sz-stagger');void v.offsetWidth;v.classList.add('sz-stagger')}};
+})();
+</script>
+
+<style id="sz-api-v15">
+.sz-api-status{display:flex;gap:12px;align-items:center;padding:16px;border-radius:24px;margin-bottom:14px;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.sz-dot{width:14px;height:14px;border-radius:50%;background:#8E8E93;box-shadow:0 0 0 5px rgba(255,255,255,.12);flex:0 0 auto}
+.sz-dot.ok{background:#30D158;box-shadow:0 0 14px rgba(48,209,88,.8)} .sz-dot.bad{background:#FF453A;box-shadow:0 0 14px rgba(255,69,58,.7)} .sz-dot.busy{background:#FFD60A;animation:szPulse 1s infinite alternate}
+@keyframes szPulse{to{opacity:.45;transform:scale(.82)}}
+.sz-api-status b{display:block;font-size:15px}.sz-api-status small{color:rgba(255,255,255,.72)}
+.sz-keyrow{display:flex;gap:8px}.sz-keyrow input{flex:1;min-width:0}
+.sz-mini{padding:0 14px;border-radius:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.26);color:#fff;font-weight:700}
+.sz-danger{width:100%;margin-top:10px;padding:14px;border-radius:16px;background:rgba(255,69,58,.16);border:1px solid rgba(255,120,110,.4);color:#FF9B94;font-weight:750}
+</style>
+<script id="sz-api-v15-js">(function(){
+ var orig=settingsPage;
+ settingsPage=function(cat){orig(cat);if(cat!=='api')return;
+  var v=document.getElementById('view-settings'),key=document.getElementById('fKey');if(!v||!key)return;
+  var card=document.createElement('div');card.className='sz-api-status';
+  card.innerHTML='<span class="sz-dot" id="apiDot"></span><span><b id="apiState">Belum dicek</b><small id="apiDetail">Cek otomatis saat halaman dibuka bila kunci tersimpan</small></span>';
+  v.querySelector('.set-title').after(card);
+  key.dataset.eye='1';key.type='text';key.autocomplete='off';key.spellcheck=false;key.placeholder='Tempel API key kamu';
+  v.querySelectorAll('button').forEach(function(b){if(b.textContent.trim()==='Lihat kunci')b.remove()});
+  var row=document.createElement('div');row.className='sz-keyrow';key.after(row);row.appendChild(key);
+  var tog=document.createElement('button');tog.type='button';tog.className='sz-mini';tog.textContent='Sembunyikan';
+  tog.onclick=function(){key.type=key.type==='text'?'password':'text';tog.textContent=key.type==='text'?'Sembunyikan':'Lihat'};row.appendChild(tog);
+  var del=document.createElement('button');del.type='button';del.className='sz-danger';del.textContent='Hapus API Key';
+  document.getElementById('healthBtn').after(del);
+  function setState(cls,t,d){var dot=document.getElementById('apiDot');if(!dot)return;dot.className='sz-dot '+cls;document.getElementById('apiState').textContent=t;document.getElementById('apiDetail').textContent=d}
+  async function check(){
+   if(!key.value.trim()){setState('bad','Belum terhubung','API Key masih kosong');return}
+   setState('busy','Mengecek koneksi…','Mengirim 1 token ke provider');
+   var old={provider:settings.provider,apiKey:settings.apiKey,model:settings.model,baseUrl:settings.baseUrl};
+   settings.provider=document.getElementById('fProvider').value;settings.apiKey=key.value.trim();
+   settings.model=document.getElementById('fModel').value.trim();settings.baseUrl=(document.getElementById('fBase')||{}).value||'';
+   var t0=performance.now();
+   try{await callAI([{role:'user',content:'ping'}],1,null);setState('ok','Terhubung sehat',settings.provider+' · '+settings.model+' · '+Math.round(performance.now()-t0)+' ms')}
+   catch(e){setState('bad','Koneksi bermasalah',e.message)}
+   Object.assign(settings,old);
+  }
+  document.getElementById('healthBtn').onclick=check;
+  del.onclick=function(){if(!confirm('Hapus API Key tersimpan? Chat tetap aman.'))return;key.value='';settings.apiKey='';save(LS.set,settings);setState('bad','Kunci dihapus','Tempel kunci baru lalu Simpan');toast('API Key dihapus')};
+  if(settings.apiKey)check();else setState('bad','Belum terhubung','Tempel API Key, Simpan, lalu cek koneksi');
+ };
+})();</script>
+<style id="sz-artifact-v16">
+/* Kode AI: pendek tetap di chat kaca; banyak/full web jadi kartu Artifak senada UI */
+.sz-msg-body{white-space:pre-wrap;word-break:break-word}
+.sz-msg-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:1px 6px;white-space:nowrap}
+.sz-code{margin:12px 0;border-radius:18px;overflow:hidden;background:linear-gradient(165deg,rgba(10,16,34,.55),rgba(10,16,34,.38));border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 16px 28px -18px rgba(190,220,255,.5),0 16px 34px rgba(0,0,0,.28);backdrop-filter:blur(20px) saturate(165%);-webkit-backdrop-filter:blur(20px) saturate(165%)}
+.sz-code-head{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 14px;border-bottom:1px solid rgba(255,255,255,.16)}
+.sz-code-lang{font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+.sz-code-copy{margin-left:auto;min-height:32px;padding:0 13px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);color:#fff;font-size:12px;font-weight:700;transition:transform .18s cubic-bezier(.34,1.4,.64,1)}
+.sz-code-copy:active{transform:scale(.94)}
+.sz-code pre{margin:0;padding:13px 14px;background:none!important;border:0!important;border-radius:0!important;backdrop-filter:none!important;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;color:#EAF2FF;white-space:pre;word-break:normal}
+.sz-art-card{display:flex;align-items:center;gap:13px;width:100%;margin:12px 0;padding:15px;border-radius:22px;text-align:left;color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 18px 30px -18px rgba(190,220,255,.6),0 18px 38px rgba(0,0,0,.30);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);transition:transform .2s cubic-bezier(.34,1.4,.64,1)}
+.sz-art-card:active{transform:scale(.975)}
+.sz-art-ic{flex:0 0 auto;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(150deg,rgba(90,170,255,.55),rgba(10,132,255,.35));border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 22px rgba(10,132,255,.35)}
+.sz-art-ic svg{width:23px;height:23px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sz-art-tx{flex:1;min-width:0}
+.sz-art-tx b{display:block;font-size:15px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sz-art-tx small{display:block;margin-top:2px;font-size:12px;color:rgba(255,255,255,.74)}
+.sz-art-open{flex:0 0 auto;padding:8px 14px;border-radius:99px;background:#0A84FF;color:#fff;font-size:12.5px;font-weight:750;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px rgba(10,132,255,.45)}
+#szArtWrap{position:fixed;inset:0;z-index:90;display:none}
+#szArtWrap.on{display:block}
+#szArtScrim{position:absolute;inset:0;background:rgba(4,8,20,.34);backdrop-filter:blur(4px) saturate(120%);-webkit-backdrop-filter:blur(4px) saturate(120%)}
+#szArtPanel{position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;border-radius:30px;overflow:hidden;background:linear-gradient(165deg,rgba(28,36,58,.72),rgba(16,22,40,.66));border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 22px 38px -20px rgba(190,220,255,.55),0 34px 80px rgba(0,0,0,.55);backdrop-filter:blur(30px) saturate(175%);-webkit-backdrop-filter:blur(30px) saturate(175%);animation:szArtIn .42s cubic-bezier(.22,1.25,.36,1)}
+@keyframes szArtIn{from{opacity:0;transform:translateY(26px) scale(.975)}to{opacity:1;transform:none}}
+.sz-art-head{display:flex;align-items:center;gap:10px;padding:14px 14px 10px}
+.sz-art-back{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);color:#fff;font-size:19px}
+.sz-art-head-tx{flex:1;min-width:0}
+.sz-art-head-tx b{display:block;font-size:16px;font-weight:780;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sz-art-head-tx small{display:block;font-size:11.5px;color:rgba(255,255,255,.72)}
+.sz-art-tabs{display:flex;gap:4px;margin:2px 14px 12px;padding:4px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.sz-art-tabs button{flex:1;min-height:36px;border-radius:99px;color:rgba(255,255,255,.82);font-size:13px;font-weight:700;transition:transform .18s cubic-bezier(.34,1.4,.64,1)}
+.sz-art-tabs button.on{background:rgba(255,255,255,.92);color:#10203C;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.sz-art-tabs button:active{transform:scale(.96)}
+.sz-art-body{flex:1;min-height:0;margin:0 14px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.sz-art-body iframe{width:100%;height:100%;border:0;background:#fff;display:block}
+.sz-art-body pre{height:100%;margin:0;padding:16px;background:rgba(6,10,24,.45)!important;border:0!important;border-radius:0!important;backdrop-filter:none!important;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.65;color:#EAF2FF;white-space:pre;word-break:normal}
+.sz-art-foot{display:flex;gap:10px;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+.sz-art-foot button{flex:1;min-height:48px;border-radius:99px;font-size:14px;font-weight:750;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);transition:transform .18s cubic-bezier(.34,1.4,.64,1)}
+.sz-art-foot button.primary{background:#0A84FF;border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 24px rgba(10,132,255,.45)}
+.sz-art-foot button:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){#szArtPanel{animation:none}.sz-art-card,.sz-code-copy,.sz-art-tabs button,.sz-art-foot button{transition:none}}
+</style>
+<style id="sz-404-v17">
+.sz-404{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 24px;gap:6px}
+.sz-404-ic{width:74px;height:74px;border-radius:24px;display:grid;place-items:center;margin-bottom:8px;background:linear-gradient(150deg,rgba(90,170,255,.5),rgba(10,132,255,.3));border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 18px 30px -16px rgba(190,220,255,.7),0 16px 34px rgba(10,132,255,.35);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%)}
+.sz-404-ic svg{width:36px;height:36px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sz-404-code{font-size:56px;font-weight:820;letter-spacing:-.02em;line-height:1;color:#fff;text-shadow:0 6px 28px rgba(10,132,255,.45)}
+.sz-404 h3{margin:4px 0 0;font-size:19px;font-weight:780;color:#fff}
+.sz-404 p{margin:2px 0 0;font-size:13.5px;line-height:1.55;color:rgba(255,255,255,.76);max-width:300px}
+.sz-404-back{margin-top:18px;min-height:50px;padding:0 34px;border-radius:99px;background:#0A84FF;color:#fff;font-size:15px;font-weight:780;border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 28px rgba(10,132,255,.45);transition:transform .18s cubic-bezier(.34,1.4,.64,1)}
+.sz-404-back:active{transform:scale(.95)}
+.sz-404-ghost{margin-top:10px;min-height:44px;padding:0 26px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font-size:13.5px;font-weight:720;border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.sz-404-ghost:active{transform:scale(.95)}
+#sz404Wrap{position:fixed;inset:0;z-index:95;display:none}
+#sz404Wrap.on{display:block}
+#sz404Scrim{position:absolute;inset:0;background:rgba(4,8,20,.34);backdrop-filter:blur(4px) saturate(120%);-webkit-backdrop-filter:blur(4px) saturate(120%)}
+#sz404Panel{position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom));border-radius:30px;overflow:hidden;background:linear-gradient(165deg,rgba(28,36,58,.72),rgba(16,22,40,.66));border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 22px 38px -20px rgba(190,220,255,.55),0 34px 80px rgba(0,0,0,.55);backdrop-filter:blur(30px) saturate(175%);-webkit-backdrop-filter:blur(30px) saturate(175%);animation:szArtIn .42s cubic-bezier(.22,1.25,.36,1)}
+@media (prefers-reduced-motion:reduce){#sz404Panel{animation:none}.sz-404-back,.sz-404-ghost{transition:none}}
+</style>
+<script id="sz-artifact-v16-js">(function(){
+ var arts={},seq=0,cur=null;
+ var EXT={html:'html',htm:'html',css:'css',js:'js',javascript:'js',ts:'ts',typescript:'ts',json:'json',py:'py',python:'py',java:'java',kt:'kt',kotlin:'kt',php:'php',sh:'sh',bash:'sh',md:'md',markdown:'md',sql:'sql',xml:'xml',svg:'svg',c:'c',cpp:'cpp',go:'go',rs:'rs',rb:'rb'};
+ function esc2(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function inline(t){return esc2(t).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')}
+ function isArt(lang,code){
+  var lines=code.split('\n').length;
+  if(/<!doctype html|<html[\s>]/i.test(code))return true;
+  if(lines>=20||code.length>=1000)return true;
+  if((lang==='html'||lang==='htm')&&lines>=12&&/<(div|section|main|button|canvas|script|style)[\s>]/i.test(code))return true;
+  return false;
+ }
+ function titleOf(lang,code){
+  var m=code.match(/<title[^>]*>([^<]+)<\/title>/i);if(m)return m[1].trim();
+  m=code.match(/^\s*(?:\/\/|#|<!--)\s*(.{4,60})$/m);if(m)return m[1].replace(/-->$/,'').trim();
+  m=code.match(/(?:function|class|def)\s+([A-Za-z_$][\w$]*)/);if(m)return m[1];
+  return 'Artifak '+(lang?lang.toUpperCase():'Kode');
+ }
+ function copyText(t,msg){
+  function done(){toast(msg||'Kode disalin')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(function(){fallback()})}else fallback();
+  function fallback(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('Gagal menyalin')}ta.remove()}
+ }
+ /* Panel pratinjau artifak */
+ var wrap=document.createElement('div');wrap.id='szArtWrap';
+ wrap.innerHTML='<div id="szArtScrim"></div><div id="szArtPanel" role="dialog" aria-label="Artifak">'
+  +'<div class="sz-art-head"><button class="sz-art-back" id="szArtBack" aria-label="Tutup artifak">‹</button>'
+  +'<div class="sz-art-head-tx"><b id="szArtTitle">Artifak</b><small id="szArtMeta"></small></div></div>'
+  +'<div class="sz-art-tabs" id="szArtTabs"><button data-tab="prev" class="on">Pratinjau</button><button data-tab="code">Kode</button></div>'
+  +'<div class="sz-art-body" id="szArtBody"></div>'
+  +'<div class="sz-art-foot"><button id="szArtCopy">Salin kode</button><button id="szArtDl" class="primary">Unduh</button></div></div>';
+ document.body.appendChild(wrap);
+ var bodyEl=wrap.querySelector('#szArtBody'),tabsEl=wrap.querySelector('#szArtTabs');
+ function setTab(tab){
+  tabsEl.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
+  if(!cur)return;
+  if(tab==='prev'&&(cur.lang==='html'||cur.lang==='htm'||cur.lang==='svg')){
+   var doc=cur.code;
+   if(!/<!doctype html|<html[\s>]/i.test(doc))doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+doc+'</body></html>';
+   bodyEl.innerHTML='<iframe sandbox="allow-scripts" title="Pratinjau artifak"></iframe>';
+   bodyEl.querySelector('iframe').srcdoc=doc;
+  }else{
+   bodyEl.innerHTML='<pre></pre>';bodyEl.querySelector('pre').textContent=cur.code;
+  }
+ }
+ tabsEl.querySelectorAll('button').forEach(function(b){b.onclick=function(){setTab(b.dataset.tab)}});
+ function openArt(id){
+  cur=arts[id];if(!cur)return;
+  wrap.querySelector('#szArtTitle').textContent=cur.title;
+  wrap.querySelector('#szArtMeta').textContent=(cur.lang?cur.lang.toUpperCase():'Kode')+' · '+cur.code.split('\n').length+' baris · '+(cur.code.length/1024).toFixed(1).replace('.',',')+' KB';
+  var web=(cur.lang==='html'||cur.lang==='htm'||cur.lang==='svg');
+  var broken=!cur.code.trim()||cur.incomplete||(web&&/<html[\s>]/i.test(cur.code)&&!/<\/html>/i.test(cur.code));
+  wrap.classList.add('on');
+  if(broken){
+   tabsEl.style.display='none';
+   bodyEl.innerHTML='<div class="sz-404"><div class="sz-404-ic"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/><path d="M12 3v3M12 18v3"/></svg></div>'
+    +'<div class="sz-404-code">404</div><h3>Kode belum beres</h3>'
+    +'<p>Artifak ini belum selesai ditulis, jadi belum bisa dibuka. Minta AI melanjutkannya, atau kembali ke chat.</p>'
+    +'<button type="button" class="sz-404-back" id="sz404Back">‹ Back ke chat</button>'
+    +'<button type="button" class="sz-404-ghost" id="sz404Code">Lihat kode seadanya</button></div>';
+   bodyEl.querySelector('#sz404Back').onclick=closeArt;
+   bodyEl.querySelector('#sz404Code').onclick=function(){tabsEl.style.display=web?'':'none';setTab('code')};
+   return;
+  }
+  tabsEl.style.display=web?'':'none';
+  setTab(web?'prev':'code');
+ }
+ function closeArt(){wrap.classList.remove('on');bodyEl.innerHTML='';cur=null}
+ wrap.querySelector('#szArtBack').onclick=closeArt;
+ wrap.querySelector('#szArtScrim').onclick=closeArt;
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&wrap.classList.contains('on'))closeArt()});
+ wrap.querySelector('#szArtCopy').onclick=function(){if(cur)copyText(cur.code)};
+ wrap.querySelector('#szArtDl').onclick=function(){
+  if(!cur)return;
+  var ext=EXT[cur.lang]||'txt';
+  var name=cur.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'artifak';
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([cur.code],{type:'text/plain;charset=utf-8'}));
+  a.download=name+'.'+ext;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);toast('Artifak diunduh');
+ };
+ /* Ubah jawaban AI: teks + blok kode pendek / kartu artifak */
+ function transform(){
+  var s=(typeof active==='function')?active():null;if(!s)return;
+  document.querySelectorAll('#msgs .msg:not(.user):not(.thinking):not([data-szcode])').forEach(function(el){
+   var m=s.messages[+el.dataset.i];if(!m||m.role!=='assistant')return;
+   if(m.content.indexOf('```')===-1){el.dataset.szcode='1';return}
+   el.dataset.szcode='1';
+   var logo=el.querySelector('.ai-logo'),acts=el.querySelector('.acts'),srcBox=el.querySelector('.sz-sources'),noteBox=el.querySelector('.sz-webnote');
+   var body=document.createElement('div');body.className='sz-msg-body';
+   var re=/```([\w+-]*)[ \t]*\n?([\s\S]*?)(?:```|$)/g,last=0,match;
+   function addText(t){t=t.replace(/^\n+|\n+$/g,'');if(!t)return;var d=document.createElement('div');d.innerHTML=inline(t);body.appendChild(d)}
+   while((match=re.exec(m.content))!==null){
+    addText(m.content.slice(last,match.index));
+    var lang=(match[1]||'').toLowerCase(),code=match[2].replace(/\n$/,'');
+    if(isArt(lang,code)){
+     var id='a'+(++seq);var closed=/```\s*$/.test(match[0]);arts[id]={lang:lang,code:code,title:titleOf(lang,code),incomplete:!closed};
+     var card=document.createElement('button');card.type='button';card.className='sz-art-card';card.dataset.art=id;
+     card.innerHTML='<span class="sz-art-ic"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg></span>'
+      +'<span class="sz-art-tx"><b>'+esc2(arts[id].title)+'</b><small>'+esc2(lang?lang.toUpperCase():'Kode')+' · '+code.split('\n').length+' baris · '+(arts[id].incomplete?'belum beres':'ketuk untuk membuka')+'</small></span>'
+      +'<span class="sz-art-open">Buka</span>';
+     card.onclick=function(){openArt(this.dataset.art)};
+     body.appendChild(card);
+    }else{
+     var box=document.createElement('div');box.className='sz-code';
+     box.innerHTML='<div class="sz-code-head"><span class="sz-code-lang">'+esc2(lang||'kode')+'</span><button type="button" class="sz-code-copy">Salin kode</button></div><pre></pre>';
+     var preEl=box.querySelector('pre');preEl.dataset.copy='1';preEl.textContent=code;
+     box.querySelector('.sz-code-copy').onclick=function(){copyText(code)};
+     body.appendChild(box);
+    }
+    last=re.lastIndex;
+   }
+   addText(m.content.slice(last));
+   el.innerHTML='';
+   if(logo)el.appendChild(logo);
+   el.appendChild(body);
+   if(srcBox)el.appendChild(srcBox);
+   if(noteBox)el.appendChild(noteBox);
+   if(acts)el.appendChild(acts);
+  });
+ }
+ var msgs=document.getElementById('msgs');
+ if(msgs)new MutationObserver(transform).observe(msgs,{childList:true});
+ transform();
+})();
+</script>
+<script id="sz-404-route-v17">(function(){
+ var w=document.createElement('div');w.id='sz404Wrap';
+ w.innerHTML='<div id="sz404Scrim"></div><div id="sz404Panel" role="dialog" aria-label="404">'
+  +'<div class="sz-404"><div class="sz-404-ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8.5 11h5"/></svg></div>'
+  +'<div class="sz-404-code">404</div><h3>Halaman tidak ditemukan</h3>'
+  +'<p>Halaman yang kamu buka nggak ada di SanzzAI. Kembali saja, chat kamu tetap aman.</p>'
+  +'<button type="button" class="sz-404-back" id="sz404RouteBack">‹ Back</button></div></div>';
+ document.body.appendChild(w);
+ function known(h){return !h||h==='#'||/^#\/(chat|beranda|pengaturan|settings|api|statistik|perilaku|wallpaper|tentang|data|privasi|tampilan)?$/.test(h)}
+ function check(){w.classList.toggle('on',!known(location.hash))}
+ function back(){if(history.length>1){history.back();setTimeout(function(){if(!known(location.hash)){location.hash='';check()}},350)}else{location.hash='';check()}}
+ w.querySelector('#sz404RouteBack').onclick=back;
+ w.querySelector('#sz404Scrim').onclick=back;
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&w.classList.contains('on'))back()});
+ window.addEventListener('hashchange',check);check();
+ window.szShow404=function(){w.classList.add('on')};
+})();</script>
+<style id="sz-web-v18">
+.sz-sources{margin-top:12px;padding:10px;border-radius:18px;background:linear-gradient(160deg,rgba(16,28,58,.46),rgba(16,28,58,.30));border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.38);backdrop-filter:blur(18px) saturate(150%)}
+.sz-sources-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.72);margin:2px 4px 8px}
+.sz-sources a{display:block;padding:9px 10px;border-radius:13px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none;margin-top:6px}
+.sz-sources a:first-of-type{margin-top:0}.sz-sources a:active{transform:scale(.985)}
+.sz-sources a span{display:block;font-size:13px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.sz-sources a small{display:block;margin-top:2px;font-size:11px;color:rgba(140,205,255,.92);overflow-wrap:anywhere}
+.sz-webnote{margin-top:12px;padding:10px 12px;border-radius:16px;background:rgba(255,214,10,.13);border:1px solid rgba(255,214,10,.34);color:rgba(255,244,190,.96);font-size:12.5px;line-height:1.45}
+</style>
+
+<style id="sz-inapp-link">
+#szLinkWrap{position:absolute;inset:0;z-index:120;display:none}
+#szLinkWrap.open{display:block}
+#szLinkScrim{position:absolute;inset:0;background:rgba(6,10,18,.16);backdrop-filter:blur(4px) saturate(120%);-webkit-backdrop-filter:blur(4px) saturate(120%)}
+#szLinkPanel{position:absolute;left:12px;right:12px;top:12px;bottom:12px;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(20,34,66,.94),rgba(12,22,44,.92));border:1px solid rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 24px 60px rgba(0,0,0,.35)}
+@keyframes szLinkIn{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
+#szLinkHead{display:flex;align-items:center;gap:10px;padding:14px}
+#szLinkBack,#szLinkOut{flex:none;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:9px 14px;font:700 13px system-ui;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+#szLinkBack:active,#szLinkOut:active{transform:scale(.96)}
+#szLinkMeta{min-width:0;flex:1}
+#szLinkTitle{font:800 15px system-ui;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#szLinkUrl{font:12px system-ui;color:rgba(190,225,255,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#szLinkFrame{flex:1;width:100%;border:0;background:#fff}
+#szLinkHint{padding:10px 14px;font:12px/1.45 system-ui;color:rgba(255,255,255,.82)}
+</style>
+<script id="sz-inapp-link-js">(function(){
+ var wrap=document.createElement('div');wrap.id='szLinkWrap';
+ wrap.innerHTML='<div id="szLinkScrim"></div><div id="szLinkPanel" role="dialog" aria-label="Browser dalam aplikasi"><div id="szLinkHead"><button id="szLinkBack">‹ Back</button><div id="szLinkMeta"><div id="szLinkTitle">Sumber web</div><div id="szLinkUrl"></div></div><button id="szLinkOut">Buka luar</button></div><iframe id="szLinkFrame" title="Sumber web" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe><div id="szLinkHint">Kalau halaman kosong atau diblokir situsnya, ketuk Buka luar.</div></div>';
+ (document.getElementById('stage')||document.body).appendChild(wrap);
+ var frame=wrap.querySelector('#szLinkFrame'),cur='';
+ function close(){wrap.classList.remove('open');frame.removeAttribute('src');}
+ function open(url,title){cur=url;wrap.querySelector('#szLinkTitle').textContent=title||'Sumber web';wrap.querySelector('#szLinkUrl').textContent=url;frame.src=url;wrap.classList.add('open');}
+ wrap.querySelector('#szLinkBack').onclick=close;
+ wrap.querySelector('#szLinkScrim').onclick=close;
+ wrap.querySelector('#szLinkOut').onclick=function(){if(cur)window.open(cur,'_blank','noopener');};
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&wrap.classList.contains('open'))close();});
+ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.sz-sources a');if(!a)return;e.preventDefault();open(a.href,(a.querySelector('span')||{}).textContent);},true);
+ window.__szOpenLink=open;
+})();</script>
+<style id="sz-browser">
+#szBrWrap{position:fixed;inset:0;z-index:80;display:none}
+#szBrWrap.open{display:block}
+#szBrScrim{position:absolute;inset:0;background:rgba(6,10,18,.18);backdrop-filter:blur(4px) saturate(120%);-webkit-backdrop-filter:blur(4px) saturate(120%)}
+#szBr{position:absolute;left:10px;right:10px;top:10px;bottom:10px;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(24,38,70,.985),rgba(12,22,44,.985));border:1px solid rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 24px 60px rgba(0,0,0,.4);animation:szBrSheetIn .45s cubic-bezier(.22,1.15,.32,1) both;font-family:system-ui;color:#fff}
+#szBrTop{display:flex;gap:8px;align-items:center;padding:12px 12px 8px}
+.szBrBtn{flex:none;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;min-width:38px;height:38px;padding:0 11px;font:700 14px system-ui;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.szBrBtn:active{transform:scale(.95)}.szBrBtn:disabled{opacity:.35}.szBrBtn.on{background:#0A84FF}
+#szBrAddr{flex:1;min-width:0;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;padding:0 16px;font:600 13.5px system-ui;outline:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+#szBrAddr::placeholder{color:rgba(255,255,255,.65)}
+#szBrTabs{display:flex;gap:8px;padding:2px 12px 10px;overflow-x:auto;scrollbar-width:none}
+#szBrTabs::-webkit-scrollbar{display:none}
+.szTab{flex:none;display:flex;align-items:center;gap:8px;max-width:180px;padding:8px 10px 8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.10);color:#fff;font:600 12.5px system-ui}
+.szTab.on{background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(140,200,255,.18));border-color:rgba(255,255,255,.55)}
+.szTab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.szTab i{font-style:normal;opacity:.75;padding:0 2px}
+#szBrView{flex:1;position:relative;background:#fff;overflow:hidden}
+#szBrFrame{width:100%;height:100%;border:0;background:#fff;transform-origin:0 0}
+#szBrStart{position:absolute;inset:0;overflow:auto;padding:26px 20px;background:linear-gradient(170deg,rgba(30,50,96,.99),rgba(14,24,52,.99))}
+#szBrStart h2{margin:0 0 4px;font-size:24px}#szBrStart p{margin:0 0 20px;color:rgba(255,255,255,.72);font-size:13px;line-height:1.5}
+.szGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.szSite{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);border-radius:20px;padding:16px 6px 12px;color:#fff;font:600 12px system-ui;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.szSite b{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 8px;border-radius:13px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);font-size:17px}
+#szBrBar{display:flex;gap:6px;align-items:center;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.18)}
+#szBrBar .szBrBtn{min-width:44px}
+#szBrSheet{position:absolute;left:12px;right:12px;bottom:12px;max-height:68%;overflow:auto;border-radius:26px;padding:14px;background:linear-gradient(165deg,rgba(52,68,96,.99),rgba(26,38,62,.99));border:1px solid rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 30px 60px rgba(0,0,0,.5);display:none;z-index:3}
+#szBrSheet.open{display:block;animation:szBrSheetIn .4s cubic-bezier(.22,1.15,.32,1) both}@keyframes szBrSheetIn{from{transform:translateY(22px)}to{transform:none}}
+#szBrSheet h3{margin:2px 4px 10px;font-size:16px}
+.szRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);color:#fff;font:600 13.5px system-ui;margin-bottom:8px}
+.szRow small{display:block;color:rgba(255,255,255,.65);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.szRow .grow{flex:1;min-width:0}
+#szBrFind{display:none;gap:8px;padding:0 12px 10px}
+#szBrFind.open{display:flex}
+#szBrFind input{flex:1;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;padding:0 14px;font:600 13px system-ui;outline:none}
+#szBrHint{padding:8px 14px;font-size:11.5px;line-height:1.45;color:rgba(255,255,255,.75);border-top:1px solid rgba(255,255,255,.14)}
+@media (prefers-reduced-motion:reduce){#szBr,#szBrSheet.open{animation:none!important}}
+</style>
+<script id="sz-browser-js">(function(){
+ var KEY='sanzzai_browser_v1',S;
+ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ if(!S||!S.tabs)S={tabs:[{id:Date.now(),url:'',title:'Tab baru',stack:[],idx:-1}],active:0,closed:[],history:[],bookmarks:[],downloads:[],desktop:false,zoom:1,engine:'ddg'};
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ function tab(){return S.tabs[S.active]}
+ function host(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
+ var wrap=document.createElement('div');wrap.id='szBrWrap';
+ wrap.innerHTML='<div id="szBrScrim"></div><div id="szBr" role="dialog" aria-label="Browser">'
+ +'<div id="szBrTop"><button class="szBrBtn" id="brClose">‹</button><button class="szBrBtn" id="brBack">←</button><button class="szBrBtn" id="brFwd">→</button><input id="szBrAddr" placeholder="Cari atau ketik alamat" enterkeyhint="go"><button class="szBrBtn" id="brReload">↻</button></div>'
+ +'<div id="szBrTabs"></div>'
+ +'<div id="szBrFind"><input id="brFindIn" placeholder="Cari di halaman"><button class="szBrBtn" id="brFindGo">Cari</button><button class="szBrBtn" id="brFindX">✕</button></div>'
+ +'<div id="szBrView"><iframe id="szBrFrame" title="Browser" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>'
+ +'<div id="szBrStart"><h2>Browser</h2><p>Ketik alamat untuk dibuka langsung, atau kata pencarian (bawaan DuckDuckGo ringan, bisa diganti di menu ⋯ → Pengaturan browser). Tab, riwayat, bookmark, dan unduhan tersimpan di HP ini.</p><div class="szGrid">'
+ +[['G','Google','https://www.google.com'],['Y','YouTube','https://m.youtube.com'],['W','Wikipedia','https://id.wikipedia.org'],['GH','GitHub','https://github.com'],['X','X','https://x.com'],['IG','Instagram','https://www.instagram.com'],['WA','WhatsApp','https://web.whatsapp.com'],['AI','SanzzAI','https://sanzzai.pages.dev']].map(function(s){return '<button class="szSite" data-url="'+s[2]+'"><b>'+s[0]+'</b>'+s[1]+'</button>'}).join('')
+ +'</div></div></div>'
+ +'<div id="szBrHint">Situs yang melarang tampil di dalam aplikasi (mis. login Google/Cloudflare ketat) bisa kosong — pakai menu ⋯ → Buka luar.</div>'
+ +'<div id="szBrBar"><button class="szBrBtn" id="brHome" title="Beranda">⌂</button><button class="szBrBtn" id="brTabsBtn" title="Tab">▦ <span id="brTabCount"></span></button><button class="szBrBtn" id="brNew" title="Tab baru">＋</button><button class="szBrBtn" id="brStar" title="Bookmark">☆</button><button class="szBrBtn" id="brMenu" title="Menu">⋯</button></div>'
+ +'<div id="szBrSheet"></div></div>';
+ (document.getElementById('stage')||document.body).appendChild(wrap);
+ var $=function(id){return wrap.querySelector('#'+id)},frame=$('szBrFrame'),addr=$('szBrAddr'),sheet=$('szBrSheet');
+ function norm(q){q=(q||'').trim();if(!q)return'';if(/^https?:\/\//i.test(q))return q;if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q))return 'https://'+q;var e=S.engine||'ddg';return (e==='google'?'https://www.google.com/search?q=':e==='bing'?'https://www.bing.com/search?q=':'https://html.duckduckgo.com/html/?q=')+encodeURIComponent(q)}
+ function applyZoom(){var z=S.zoom||1;if(S.desktop){frame.style.width='1280px';frame.style.height=(100/z*2.6)+'%';frame.style.transform='scale('+(wrap.clientWidth/1280*z)+')'}else{frame.style.width=(100/z)+'%';frame.style.height=(100/z)+'%';frame.style.transform='scale('+z+')'}}
+ function render(){
+  var t=tab();addr.value=t.url||'';
+  $('szBrStart').style.display=t.url?'none':'block';
+  if(t.url&&frame.dataset.url!==t.url){frame.dataset.url=t.url;frame.src=t.url}
+  if(!t.url){frame.removeAttribute('src');frame.dataset.url=''}
+  $('brBack').disabled=t.idx<=0;$('brFwd').disabled=t.idx>=t.stack.length-1;
+  $('brStar').textContent=S.bookmarks.some(function(b){return b.url===t.url})?'★':'☆';
+  $('brStar').classList.toggle('on',S.bookmarks.some(function(b){return b.url===t.url}));
+  $('brTabCount').textContent=S.tabs.length;
+  $('szBrTabs').innerHTML=S.tabs.map(function(x,i){return '<button class="szTab'+(i===S.active?' on':'')+'" data-tab="'+i+'"><span>'+(x.title||host(x.url)||'Tab baru')+'</span><i data-close="'+i+'">✕</i></button>'}).join('')+'<button class="szTab" id="brTabNew"><span>＋ Tab</span></button>';
+  wrap.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(e){var c=e.target.dataset&&e.target.dataset.close;if(c!==undefined&&c!==''){closeTab(+c);return}S.active=+b.dataset.tab;save();render()}});
+  var n=$('brTabNew');if(n)n.onclick=newTab;
+  applyZoom();save();
+ }
+ function go(q){var u=norm(q);if(!u)return;var t=tab();t.stack=t.stack.slice(0,t.idx+1);t.stack.push(u);t.idx++;t.url=u;t.title=host(u);
+  S.history.unshift({url:u,title:t.title,at:Date.now()});S.history=S.history.slice(0,100);render()}
+ function newTab(url){S.tabs.push({id:Date.now(),url:'',title:'Tab baru',stack:[],idx:-1});S.active=S.tabs.length-1;render();if(url)go(url)}
+ function closeTab(i){var t=S.tabs[i];if(t.url)S.closed.unshift(t);S.closed=S.closed.slice(0,10);
+  S.tabs.splice(i,1);if(!S.tabs.length)S.tabs=[{id:Date.now(),url:'',title:'Tab baru',stack:[],idx:-1}];
+  if(S.active>=S.tabs.length)S.active=S.tabs.length-1;render()}
+ function openSheet(html){sheet.innerHTML=html;sheet.classList.add('open');
+  sheet.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){sheet.classList.remove('open');go(b.dataset.go)}});
+  sheet.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){act(b.dataset.act)}})}
+ function listSheet(title,items,empty){openSheet('<h3>'+title+'</h3>'+(items.length?items.map(function(x){return '<button class="szRow" data-go="'+x.url.replace(/"/g,'&quot;')+'"><span class="grow">'+(x.title||host(x.url))+'<small>'+x.url+'</small></span><span>›</span></button>'}).join(''):'<p style="color:rgba(255,255,255,.7);font-size:13px">'+empty+'</p>')+'<button class="szRow" data-act="closeSheet"><span class="grow">Tutup</span></button>')}
+ function act(a){var t=tab();
+  if(a==='closeSheet')sheet.classList.remove('open');
+  else if(a==='history')listSheet('Riwayat',S.history,'Belum ada riwayat.');
+  else if(a==='bookmarks')listSheet('Bookmark',S.bookmarks,'Belum ada bookmark. Ketuk ☆ untuk menyimpan halaman.');
+  else if(a==='downloads'){openSheet('<h3>Unduhan</h3>'+(S.downloads.length?S.downloads.map(function(d){return '<button class="szRow" data-go="'+d.url.replace(/"/g,'&quot;')+'"><span class="grow">'+d.name+'<small>'+d.url+'</small></span><span>›</span></button>'}).join(''):'<p style="color:rgba(255,255,255,.7);font-size:13px">Belum ada unduhan tercatat.</p>')+'<button class="szRow" data-act="closeSheet"><span class="grow">Tutup</span></button>')}
+  else if(a==='reopen'){if(S.closed.length){var c=S.closed.shift();S.tabs.push(c);S.active=S.tabs.length-1;sheet.classList.remove('open');render()}else toast&&toast('Tidak ada tab tertutup')}
+  else if(a==='desktop'){S.desktop=!S.desktop;sheet.classList.remove('open');render();toast&&toast(S.desktop?'Mode desktop nyala':'Mode desktop mati')}
+  else if(a==='zoomIn'){S.zoom=Math.min(1.6,+(S.zoom+.1).toFixed(2));render();menu()}
+  else if(a==='zoomOut'){S.zoom=Math.max(.7,+(S.zoom-.1).toFixed(2));render();menu()}
+  else if(a==='find'){sheet.classList.remove('open');$('szBrFind').classList.add('open');$('brFindIn').focus()}
+  else if(a==='download'){if(t.url){S.downloads.unshift({name:host(t.url),url:t.url,at:Date.now()});save();window.open(t.url,'_blank','noopener');toast&&toast('Unduhan dicatat, dibuka untuk disimpan')} }
+  else if(a==='out'){if(t.url)window.open(t.url,'_blank','noopener')}
+  else if(a==='engine'){openSheet('<h3>Pengaturan Browser</h3><p style="color:rgba(255,255,255,.7);font-size:13px;margin:0 4px 12px">Mesin pencari bawaan untuk kata pencarian. Alamat situs tetap dibuka langsung.</p>'+[['ddg','DuckDuckGo','HTML ringan, hemat kuota (bawaan)'],['google','Google','Hasil paling lengkap'],['bing','Bing','Alternatif Microsoft']].map(function(m){return '<button class="szRow" data-engine="'+m[0]+'"><span class="grow">'+m[1]+'<small>'+m[2]+'</small></span>'+((S.engine||'ddg')===m[0]?'<span>✓</span>':'')+'</button>'}).join('')+'<button class="szRow" data-act="closeSheet"><span class="grow">Tutup</span></button>');
+  sheet.querySelectorAll('[data-engine]').forEach(function(b){b.onclick=function(){S.engine=b.dataset.engine;save();act('engine');toast&&toast('Pencarian: '+b.textContent.trim().split(' ')[0])}})}
+  else if(a==='clearHist'){S.history=[];save();listSheet('Riwayat',[],'Riwayat dibersihkan.')}
+ }
+ function menu(){var t=tab();openSheet('<h3>Menu Browser</h3>'
+  +[['history','Riwayat','Halaman yang pernah dibuka'],['bookmarks','Bookmark','Halaman tersimpan'],['downloads','Unduhan','Daftar unduhan tercatat'],['reopen','Buka lagi tab tertutup',S.closed.length?host(S.closed[0].url):'Tidak ada'],['desktop','Mode desktop '+(S.desktop?'✓':''),'Tampilan situs versi komputer'],['find','Cari di halaman','Temukan kata di halaman ini'],['download','Unduh halaman ini','Catat + buka untuk disimpan'],['engine','Pengaturan browser','Pencarian: '+({ddg:'DuckDuckGo',google:'Google',bing:'Bing'}[S.engine||'ddg'])],['out','Buka luar','Di browser HP']].map(function(m){return '<button class="szRow" data-act="'+m[0]+'"><span class="grow">'+m[1]+'<small>'+m[2]+'</small></span><span>›</span></button>'}).join('')
+  +'<button class="szRow" data-act="zoomOut"><span class="grow">Zoom teks −<small>Sekarang '+Math.round(S.zoom*100)+'%</small></span></button>'
+  +'<button class="szRow" data-act="zoomIn"><span class="grow">Zoom teks ＋<small>Sekarang '+Math.round(S.zoom*100)+'%</small></span></button>'
+  +'<button class="szRow" data-act="clearHist"><span class="grow">Bersihkan riwayat</span></button>'
+  +'<button class="szRow" data-act="closeSheet"><span class="grow">Tutup</span></button>')}
+ $('brClose').onclick=function(){wrap.classList.remove('open');sheet.classList.remove('open')};
+ $('szBrScrim').onclick=$('brClose').onclick;
+ $('brBack').onclick=function(){var t=tab();if(t.idx>0){t.idx--;t.url=t.stack[t.idx];t.title=host(t.url);render()}};
+ $('brFwd').onclick=function(){var t=tab();if(t.idx<t.stack.length-1){t.idx++;t.url=t.stack[t.idx];t.title=host(t.url);render()}};
+ $('brReload').onclick=function(){var t=tab();if(t.url){frame.dataset.url='';render()}else addr.focus()};
+ addr.addEventListener('keydown',function(e){if(e.key==='Enter'){go(addr.value);addr.blur()}});
+ $('brHome').onclick=function(){var t=tab();t.url='';t.title='Tab baru';render()};
+ $('brNew').onclick=function(){newTab()};
+ $('brTabsBtn').onclick=function(){openSheet('<h3>Tab ('+S.tabs.length+')</h3>'+S.tabs.map(function(x,i){return '<button class="szRow" data-tabgo="'+i+'"><span class="grow">'+(x.title||'Tab baru')+'<small>'+(x.url||'Halaman awal')+'</small></span>'+(i===S.active?'<span>✓</span>':'')+'</button>'}).join('')+'<button class="szRow" data-act="reopen"><span class="grow">Buka lagi tab tertutup</span></button><button class="szRow" data-act="closeSheet"><span class="grow">Tutup</span></button>');
+  sheet.querySelectorAll('[data-tabgo]').forEach(function(b){b.onclick=function(){S.active=+b.dataset.tabgo;sheet.classList.remove('open');render()}})};
+ $('brStar').onclick=function(){var t=tab();if(!t.url)return;var i=S.bookmarks.findIndex(function(b){return b.url===t.url});
+  if(i>=0)S.bookmarks.splice(i,1);else S.bookmarks.unshift({url:t.url,title:t.title});render();toast&&toast(i>=0?'Bookmark dihapus':'Bookmark disimpan')};
+ $('brMenu').onclick=menu;
+ $('brFindX').onclick=function(){$('szBrFind').classList.remove('open')};
+ $('brFindGo').onclick=function(){var q=$('brFindIn').value.trim();if(!q)return;
+  try{var w=frame.contentWindow;if(w&&w.find&&w.find(q))return;throw 0}catch(e){toast&&toast('Cari di halaman dibatasi situs ini — pakai Buka luar')}};
+ $('brFindIn').addEventListener('keydown',function(e){if(e.key==='Enter')$('brFindGo').click()});
+ wrap.querySelectorAll('.szSite').forEach(function(b){b.onclick=function(){go(b.dataset.url)}});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&wrap.classList.contains('open'))$('brClose').click()});
+ function openBrowser(url){wrap.classList.add('open');render();if(url)go(url)}
+ window.__szBrowser=openBrowser;
+ // Drawer nav: Browser
+ var tries=0;(function addNav(){var nav=document.querySelector('.drawer-nav');
+  if(nav&&!document.getElementById('navBrowser')){var b=document.createElement('button');b.id='navBrowser';
+   b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg>Browser';
+   var set=document.getElementById('navSet');if(set)nav.insertBefore(b,set);else nav.appendChild(b);
+   b.onclick=function(){document.body.classList.remove('drawer-open');openBrowser()};return}
+  if(++tries<40)setTimeout(addNav,150)})();
+ render();
+})();
+</script>
+<style id="sz-theme-v19">
+/* Mode Terang/Gelap/Sistem: wallpaper tetap, panel kaca menyesuaikan kontras */
+:root{color-scheme:dark}
+html[data-theme="light"]{color-scheme:light;--ink:#10233B;--mut:rgba(16,35,59,.66);--line:rgba(16,35,59,.16);--glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.72);--red:#D92D20;--s1:#F4F8FF;--s2:#E8F0FA}
+html[data-theme="light"] body{color:#10233B}
+html[data-theme="light"] #wallpaper::after{background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06) 34%,rgba(255,255,255,.10) 68%,rgba(210,228,248,.30))}
+html[data-theme="light"] #stage{background:rgba(244,249,255,calc(var(--panel-a) + .42));border-color:rgba(255,255,255,.65);box-shadow:0 30px 70px rgba(30,64,110,.28),inset 0 1px 0 rgba(255,255,255,.85)}
+html[data-theme="light"] header,html[data-theme="light"] #composer{background:rgba(255,255,255,.62);border-color:rgba(16,35,59,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 16px 36px rgba(30,64,110,.18)}
+html[data-theme="light"] .icon,html[data-theme="light"] #attachBtn,html[data-theme="light"] .back{background:rgba(255,255,255,.65);border-color:rgba(16,35,59,.12);color:#10233B;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+html[data-theme="light"] .icon svg,html[data-theme="light"] .tile svg,html[data-theme="light"] .drawer-nav svg,html[data-theme="light"] .row .sq svg{stroke:#17456E;fill:rgba(10,132,255,.14)}
+html[data-theme="light"] .hero,html[data-theme="light"] .set-title{text-shadow:0 1px 10px rgba(255,255,255,.55)}
+html[data-theme="light"] .hero p,html[data-theme="light"] .sec-label,html[data-theme="light"] .row small,html[data-theme="light"] .tile small,html[data-theme="light"] .hist small,html[data-theme="light"] .field label,html[data-theme="light"] .sz-card .sub,html[data-theme="light"] .date{color:rgba(16,35,59,.66)}
+html[data-theme="light"] .tile,html[data-theme="light"] .row,html[data-theme="light"] .notice,html[data-theme="light"] .sz-card,html[data-theme="light"] .glass-ctl,html[data-theme="light"] .sz-art-card,html[data-theme="light"] .sz-sources,html[data-theme="light"] .sz-webnote{background:rgba(255,255,255,.58);border-color:rgba(16,35,59,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 28px rgba(30,64,110,.14);color:#10233B}
+html[data-theme="light"] .tile:active,html[data-theme="light"] .row:active{background:rgba(255,255,255,.82)}
+html[data-theme="light"] .tile .tic,html[data-theme="light"] .row .sq{background:rgba(255,255,255,.72);border-color:rgba(16,35,59,.10);box-shadow:inset 0 1px 0 #FFF}
+html[data-theme="light"] .tile.sel{border-color:rgba(10,132,255,.75);box-shadow:0 0 0 1px rgba(10,132,255,.25),inset 0 1px 0 #FFF,0 16px 34px rgba(30,64,110,.20)}
+html[data-theme="light"] .field input,html[data-theme="light"] .field textarea,html[data-theme="light"] .field select,html[data-theme="light"] .sz-card textarea,html[data-theme="light"] #search,html[data-theme="light"] #szBrAddr,html[data-theme="light"] #brFindIn{background:rgba(255,255,255,.72);border-color:rgba(16,35,59,.14);color:#10233B}
+html[data-theme="light"] #prompt{color:#10233B}
+html[data-theme="light"] #prompt::placeholder,html[data-theme="light"] #search::placeholder{color:rgba(16,35,59,.48)}
+html[data-theme="light"] .msg{color:#10233B}
+html[data-theme="light"] .msg:not(.user){background:rgba(255,255,255,.62);border-color:rgba(16,35,59,.11);box-shadow:inset 0 1px 0 #FFF,0 10px 24px rgba(30,64,110,.12)}
+html[data-theme="light"] .msg.user{background:rgba(10,132,255,.88);color:#FFF;border-color:rgba(255,255,255,.55)}
+html[data-theme="light"] .acts button,html[data-theme="light"] .sz-code-copy,html[data-theme="light"] .sz-art-tabs button,html[data-theme="light"] .sz-art-foot button{background:rgba(255,255,255,.68);border-color:rgba(16,35,59,.13);color:#17456E}
+html[data-theme="light"] pre,html[data-theme="light"] table,html[data-theme="light"] .sz-code{background:rgba(255,255,255,.66);border-color:rgba(16,35,59,.13);color:#12365A}
+html[data-theme="light"] .typing{background:rgba(255,255,255,.68);border-color:rgba(16,35,59,.12)}
+html[data-theme="light"] .typing i{background:#17456E}
+html[data-theme="light"] #downBtn{background:rgba(255,255,255,.78);border-color:rgba(16,35,59,.14);color:#17456E}
+html[data-theme="light"] #drawer{background:rgba(244,249,255,.72);border-color:rgba(255,255,255,.7);box-shadow:0 30px 70px rgba(30,64,110,.30),inset 0 1px 0 #FFF;color:#10233B}
+html[data-theme="light"] #drawerScrim{background:rgba(190,214,240,.28)}
+html[data-theme="light"] .profile{border-bottom-color:rgba(16,35,59,.12)}
+html[data-theme="light"] #drawerNew{background:rgba(255,255,255,.68);border-color:rgba(16,35,59,.12);color:#10233B}
+html[data-theme="light"] .hist h3{color:rgba(16,35,59,.55)}
+html[data-theme="light"] .hist button,html[data-theme="light"] .hist-item,html[data-theme="light"] .drawer-nav button{color:#10233B}
+html[data-theme="light"] .hist button.on,html[data-theme="light"] .hist-item.on,html[data-theme="light"] .drawer-nav button.on,html[data-theme="light"] .drawer-nav button:active{background:rgba(255,255,255,.78);border-color:rgba(10,132,255,.28)}
+html[data-theme="light"] #sheet,html[data-theme="light"] #szPick,html[data-theme="light"] #szArtPanel,html[data-theme="light"] #szLinkPanel,html[data-theme="light"] #sz404Panel{background:linear-gradient(165deg,rgba(252,254,255,.92),rgba(232,242,252,.90));border-color:rgba(255,255,255,.8);box-shadow:0 34px 70px rgba(30,64,110,.32),inset 0 1px 0 #FFF,inset 0 18px 34px -18px rgba(255,255,255,.95);color:#10233B}
+html[data-theme="light"] #sheetScrim,html[data-theme="light"] #szPickScrim,html[data-theme="light"] #szArtScrim,html[data-theme="light"] #szLinkScrim,html[data-theme="light"] #sz404Scrim{background:rgba(190,214,240,.30)}
+html[data-theme="light"] #sheet button,html[data-theme="light"] #szPick button{color:#10233B}
+html[data-theme="light"] #sheet button+button{border-top-color:rgba(16,35,59,.10)}
+html[data-theme="light"] #pin{background:rgba(235,244,253,.55)}
+html[data-theme="light"] .pin-card{background:rgba(255,255,255,.72);border-color:rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #FFF,0 24px 54px rgba(30,64,110,.25);color:#10233B}
+html[data-theme="light"] .dots i{border-color:rgba(16,35,59,.45)}
+html[data-theme="light"] .dots i.f{background:#0A84FF;border-color:#0A84FF}
+html[data-theme="light"] .keys button{background:rgba(255,255,255,.75);border-color:rgba(16,35,59,.12);color:#10233B}
+html[data-theme="light"] .keys button:active{background:rgba(10,132,255,.16)}
+html[data-theme="light"] #toast{background:rgba(255,255,255,.88);border-color:rgba(16,35,59,.13);color:#10233B;box-shadow:0 18px 40px rgba(30,64,110,.25)}
+html[data-theme="light"] .sz-chip{background:rgba(255,255,255,.62);border-color:rgba(16,35,59,.13);color:#10233B}
+html[data-theme="light"] .sz-chip.sel{background:rgba(10,132,255,.16);border-color:rgba(10,132,255,.5);color:#0B4F92}
+html[data-theme="light"] .sz-seg{background:rgba(255,255,255,.55);border-color:rgba(16,35,59,.13);box-shadow:inset 0 1px 3px rgba(30,64,110,.14)}
+html[data-theme="light"] .sz-seg button{color:rgba(16,35,59,.68)}
+html[data-theme="light"] .sz-seg button.sel{background:rgba(255,255,255,.92);border-color:rgba(10,132,255,.35);color:#0B4F92;box-shadow:inset 0 1px 0 #FFF,0 8px 18px rgba(30,64,110,.16)}
+html[data-theme="light"] .sz-switch{background:rgba(16,35,59,.16);border-color:rgba(16,35,59,.18)}
+html[data-theme="light"] .sz-switch.on{background:#0A84FF}
+html[data-theme="light"] .sz-bar span,html[data-theme="light"] .sz-prov,html[data-theme="light"] .sz-sum span{color:rgba(16,35,59,.7)}
+html[data-theme="light"] .sz-404-code{color:#0B6FD6;text-shadow:0 6px 28px rgba(10,132,255,.30)}
+html[data-theme="light"] .sz-404 h3{color:#10233B}
+html[data-theme="light"] .sz-404 p{color:rgba(16,35,59,.7)}
+html[data-theme="light"] .sz-404-ghost{background:rgba(255,255,255,.72);color:#17456E;border-color:rgba(16,35,59,.14)}
+html[data-theme="light"] #szBr{background:linear-gradient(165deg,rgba(250,253,255,.97),rgba(230,241,251,.97));border-color:rgba(255,255,255,.85);color:#10233B;box-shadow:inset 0 1px 0 #FFF,0 24px 60px rgba(30,64,110,.32)}
+html[data-theme="light"] #szBrScrim{background:rgba(190,214,240,.30)}
+html[data-theme="light"] .szTab,html[data-theme="light"] .szBrBtn,html[data-theme="light"] .szSite{background:rgba(255,255,255,.68);border-color:rgba(16,35,59,.12);color:#10233B}
+html[data-theme="light"] .szTab.on{background:rgba(10,132,255,.16);border-color:rgba(10,132,255,.45);color:#0B4F92}
+html[data-theme="light"] #szBrHint,html[data-theme="light"] #szLinkHint,html[data-theme="light"] #szLinkUrl,html[data-theme="light"] #szArtMeta{color:rgba(16,35,59,.66)}
+html[data-theme="light"] .wp-item span{color:#10233B;text-shadow:0 1px 8px rgba(255,255,255,.6)}
+html[data-theme="light"] .glass-ctl label{color:rgba(16,35,59,.85)}
+html[data-theme="light"] .primary,html[data-theme="light"] #send,html[data-theme="light"] .sz-art-open,html[data-theme="light"] .sz-404-back{color:#FFF}
+html[data-theme="light"] .sz-danger{color:#D92D20}
+#stage,header,#composer,#drawer,#sheet,#szPick,.tile,.row,.msg,.sz-card,.pin-card,#szBr{transition:background-color .35s ease,border-color .35s ease,color .35s ease}
+@media (prefers-reduced-motion:reduce){#stage,header,#composer,#drawer,#sheet,#szPick,.tile,.row,.msg,.sz-card,.pin-card,#szBr{transition:none}}
+</style>
+<script id="sz-theme-v19-js">(function(){
+ var KEY='sanzzai_theme_v1';
+ var mq=window.matchMedia('(prefers-color-scheme: light)');
+ function stored(){try{return localStorage.getItem(KEY)||(typeof settings!=='undefined'&&settings.theme)||'dark'}catch(e){return 'dark'}}
+ function resolved(mode){return mode==='system'?(mq.matches?'light':'dark'):mode}
+ function apply(mode){
+  var r=resolved(mode);
+  document.documentElement.dataset.theme=r;
+  document.documentElement.dataset.themeMode=mode;
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(!meta){meta=document.createElement('meta');meta.name='theme-color';document.head.appendChild(meta)}
+  meta.content=r==='light'?'#EAF3FC':'#0B1626';
+  document.querySelectorAll('[data-sz-theme]').forEach(function(b){b.classList.toggle('sel',b.dataset.szTheme===mode)});
+  var d=document.getElementById('szThemeDesc');
+  if(d)d.textContent=mode==='system'?('Mengikuti sistem — sekarang '+(r==='light'?'Terang':'Gelap')):(mode==='light'?'Panel kaca terang, wallpaper tetap':'Panel kaca gelap, wallpaper tetap');
+ }
+ function set(mode){
+  try{localStorage.setItem(KEY,mode)}catch(e){}
+  try{if(typeof settings!=='undefined'){settings.theme=mode;save(LS.set,settings)}}catch(e){}
+  apply(mode);
+ }
+ apply(stored());
+ if(mq.addEventListener)mq.addEventListener('change',function(){if(stored()==='system')apply('system')});
+ try{var c=cats.find(function(x){return x[0]==='display'});if(c){c[1]='Tampilan';c[2]='Tema, wallpaper, kaca'}}catch(e){}
+ var orig=settingsPage;
+ settingsPage=function(cat){
+  orig(cat);
+  if(cat!=='display')return;
+  var v=document.getElementById('view-settings');if(!v||document.getElementById('szThemeBox'))return;
+  var t=v.querySelector('.set-title');if(t)t.textContent='Tampilan';
+  var box=document.createElement('div');box.className='sz-card';box.id='szThemeBox';
+  box.innerHTML='<h3>Mode tampilan</h3><p class="sub" id="szThemeDesc"></p>'
+   +'<div class="sz-seg" id="szThemeSeg">'
+   +'<button type="button" data-sz-theme="light">Terang</button>'
+   +'<button type="button" data-sz-theme="dark">Gelap</button>'
+   +'<button type="button" data-sz-theme="system">Sistem</button></div>';
+  var grid=v.querySelector('.wp-grid');
+  if(grid)grid.before(box);else v.appendChild(box);
+  box.querySelectorAll('[data-sz-theme]').forEach(function(b){
+   b.onclick=function(){set(b.dataset.szTheme);toast('Mode '+(b.dataset.szTheme==='light'?'Terang':b.dataset.szTheme==='dark'?'Gelap':'Sistem'))};
+  });
+  apply(stored());
+ };
+ window.__szTheme={get:stored,set:set,apply:apply};
+})();
+</script>
 </body></html>
