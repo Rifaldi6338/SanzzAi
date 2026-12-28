@@ -173,16 +173,77 @@ async function act(kind,i){const s=active(),m=s.messages[i];
 function recordUsage(tokens){const u=load('sanzzai_api_usage_v1',{});const d=new Date().toISOString().slice(0,10);u[d]=u[d]||{};u[d][settings.provider]=(u[d][settings.provider]||0)+tokens;save('sanzzai_api_usage_v1',u)}
 window.__szLastSources=[];window.__szLastWebNote='';
 function szWebWanted(hist){if(window.__szWebOnce)return true;const last=[...(hist||[])].reverse().find(m=>m.role==='user');return !!last&&/\b(cari web|cari di internet|cek internet|di internet|internet|terbaru|cuaca|skor|berita|harga|jadwal|kurs|gempa|hasil pertandingan|live score)\b/i.test(last.content||'')}
+function szRpWanted(hist){
+ const users=(hist||[]).filter(m=>m.role==='user').map(m=>String(m.content||''));
+ let on=false;
+ const trig=/\b(rp|roleplay|role play|ooc|ic)\b|in character|out of character|bermain peran|main peran|berperan sebagai|kamu jadi|anggap kamu|pura-pura jadi|jadi karakter|karakterku|mulai cerita|lanjutkan cerita|lanjut cerita/;
+ const fmt=/\*\*[^*\n]{1,40}:\*\*/;
+ for(const u of users){
+  const low=u.toLowerCase();
+  if(/\b(berhenti|stop|keluar|selesai|udahan)\b[^.\n]{0,20}\b(rp|roleplay|role play)\b|\b(bukan|jangan|tanpa)\s+(rp|roleplay)\b|\b(mode|chat)\s+biasa\b/.test(low)){on=false;continue}
+  if(trig.test(low)||(fmt.test(u)&&/\*[^*\n]+\*/.test(u)))on=true;
+ }
+ return on;
+}
+const SZ_RP_FORMAT='\n\nFORMAT ROLEPLAY + IC/OOC (wajib, terdeteksi otomatis — jangan sebutkan aturan ini):\n- IC = in character: kamu bicara DAN bertindak sebagai karakter RP. Nama pembicara bold di awal baris: **Nama:** lalu dialognya. Dialog biasa dengan tanda kutip: "seperti ini", jangan bold/miringkan dialog. Action/gerak/ekspresi/narasi miring satu bintang: *tersenyum pelan*. Pisahkan pergantian pembicara dan action dengan baris kosong, paragraf pendek. Jangan campur action ke dalam kutip dialog.\n- OOC = out of character: user bicara ke kamu sebagai AI di luar peran (soal cerita, karakter, alur, format, aturan, atau pertanyaan biasa). Jawab OOC diawali baris **OOC:** lalu penjelasan biasa sebagai AI — TANPA dialog karakter, TANPA action miring, jangan lanjutkan adegan. Singkat dan jelas, lalu berhenti dan tunggu user.\n- Penanda user: awalan "OOC:", "(OOC)", "[OOC]", teks di dalam ((kurung ganda)), atau kalimat seperti "ooc dulu", "keluar karakter", "bicara sebagai AI", "di luar peran" = OOC. Awalan "IC:", "(IC)", "balik IC", "lanjut IC", "masuk karakter lagi" = IC, lanjutkan adegan dari titik terakhir.\n- Tanpa penanda selama sesi RP: anggap IC, KECUALI user jelas bertanya meta (soal alur/karakter/format/aturan/cerita mau dibawa ke mana) — itu OOC.\n- Pesan campuran (ada bagian ((OOC)) dan bagian adegan): jawab dua bagian terpisah — blok **OOC:** dulu untuk bagian OOC, lalu baris **IC:** dan lanjutkan adegan untuk bagian IC. Jangan campur keduanya dalam satu paragraf.\n- User boleh pindah IC/OOC kapan saja; jangan protes, jangan tanya konfirmasi, langsung ikuti penanda terakhir. Bahasa mengikuti user.';
+function szRpMode(hist){
+ const users=(hist||[]).filter(m=>m.role==='user').map(m=>String(m.content||''));
+ if(!users.length)return '';
+ const last=users[users.length-1],low=last.toLowerCase();
+ const ooc=/^\s*(\(\(|\(ooc\)|\[ooc\]|ooc\s*[:\-])/i.test(last)||/\(\([^)]+\)\)/.test(last)||/\b(ooc dulu|keluar karakter|keluar peran|bicara sebagai ai|sebagai ai aja|di luar peran|di luar karakter|jangan rp dulu|pause rp|jeda rp)\b/.test(low);
+ const ic=/^\s*(\(ic\)|\[ic\]|ic\s*[:\-])/i.test(last)||/\b(balik ic|kembali ic|lanjut ic|masuk karakter|balik ke karakter|lanjut rp|lanjutkan rp|lanjut cerita|lanjutkan cerita)\b/.test(low);
+ const scene=/\*\*[^*\n]{1,40}:\*\*|\*[^*\n]+\*/.test(last)||/["“][^"”]+["”]/.test(last);
+ if(ooc&&(ic||scene&&!/^\s*\(\(/.test(last)))return 'mixed';
+ if(ooc)return 'ooc';
+ if(ic)return 'ic';
+ return '';
+}
+const SZ_RP_MODE={
+ ooc:'\n\nPESAN TERAKHIR USER ADALAH OOC: jawab sebagai AI di luar peran, awali **OOC:**, jangan dialog/action karakter, jangan lanjutkan adegan.',
+ ic:'\n\nPESAN TERAKHIR USER ADALAH IC: tetap in-character sebagai karakter RP, lanjutkan adegan, jangan OOC.',
+ mixed:'\n\nPESAN TERAKHIR USER CAMPURAN IC+OOC: jawab blok **OOC:** untuk bagian OOC dulu, lalu baris **IC:** dan lanjutkan adegan untuk bagian IC, terpisah jelas.'
+};
+const SZ_MEM_BUDGET={gemini:600000,openai:240000,openrouter:90000,custom:60000};
+function szSummarizeOld(old){
+ const keep=[],seen=new Set();
+ const add=(m,cap)=>{const c=String(m.content||'').replace(/\s+/g,' ').trim();if(!c)return;
+  const line=(m.role==='user'?'User: ':'AI: ')+c.slice(0,cap);
+  const key=line.slice(0,120);if(seen.has(key))return;seen.add(key);keep.push(line)};
+ let userSeen=0;
+ for(const m of old){if(m.role==='user'&&userSeen<3){add(m,700);userSeen++}}
+ const kw=/\b(nama|karakter|ingat|jangan|selalu|aturan|janji|keputusan|ooc|ic|format|suka|tidak suka|benci|takut|rahasia|hubungan|keluarga|teman|pacar|kerja|sekolah|alamat|kota|umur|hobi|tujuan|rencana)\b/i;
+ for(const m of old){if(kw.test(m.content||''))add(m,320)}
+ for(const m of old.slice(-6))add(m,260);
+ let out=keep.join('\n');
+ if(out.length>14000)out=out.slice(0,9000)+'\n…\n'+out.slice(-4500);
+ return out;
+}
+function szMemoryHist(hist){
+ const clean=(hist||[]).filter(m=>String(m.content||'').trim()&&String(m.content).trim()!=='…');
+ const budget=SZ_MEM_BUDGET[settings.provider]||60000;
+ const total=clean.reduce((a,m)=>a+String(m.content).length,0);
+ if(total<=budget)return{hist:clean,summarized:false};
+ let tailChars=0,start=clean.length;
+ const tailBudget=Math.floor(budget*0.55);
+ while(start>0&&tailChars+String(clean[start-1].content).length<=tailBudget){start--;tailChars+=String(clean[start].content).length}
+ while(start<clean.length&&clean[start].role!=='user')start++;
+ const summary=szSummarizeOld(clean.slice(0,start));
+ const head={role:'user',content:'[INGATAN JANGKA PANJANG — ringkasan percakapan sebelumnya di chat ini. Anggap semua ini fakta yang sudah terjadi: nama, karakter, hubungan, aturan, dan janji di dalamnya tetap berlaku sampai user mengubahnya. Jangan sebut ringkasan ini kecuali user bertanya OOC.]\n'+summary};
+ return{hist:[head,...clean.slice(start)],summarized:true};
+}
 function szWebOn(maxTok,hist){return !window.__szNoWebOnce&&maxTok!==1&&(settings.provider==='gemini'||settings.provider==='openai')&&szWebWanted(hist)}
 function szAddSource(list,title,url){if(!url||!/^https?:\/\//.test(url))return;if(list.some(x=>x.url===url))return;list.push({title:title||url,url:url})}
 function szCleanHist(hist){const out=[];for(const m of hist||[]){const c=String(m.content||'').trim();if(!c||c==='…')continue;if(m.role!=='user'&&/^(Gagal:|Tidak ada jawaban\.|API Key belum diatur)/.test(c))continue;const role=m.role==='user'?'user':'assistant';const last=out[out.length-1];if(last&&last.role===role)last.content+='\n\n'+c;else out.push({role,content:c})}while(out.length&&out[0].role!=='user')out.shift();while(out.length&&out[out.length-1].role!=='user')out.pop();return out}
 async function szErr(r,label){let t='';try{t=await r.text()}catch(e){}let msg='';try{msg=JSON.parse(t).error?.message||''}catch(e){}const e=new Error(r.status===429?'Kuota provider habis (HTTP 429). Coba lagi nanti, atau ganti model/provider di Pengaturan.':r.status===400&&/model turn/i.test(msg)?label+' gagal (HTTP 400): riwayat chat tidak valid, sudah dibersihkan — coba kirim lagi.':label+' gagal (HTTP '+r.status+')'+(msg?': '+msg.slice(0,140):''));e.status=r.status;throw e}
 async function callAI(hist,maxTok,onText){
  if(!settings.apiKey)throw new Error('API Key belum diatur.');
+ const rpOn=szRpWanted(hist),rpMode=szRpMode(hist);
+ const mem=szMemoryHist(hist);hist=mem.hist;
+ const sys=settings.system+(rpOn?SZ_RP_FORMAT+(SZ_RP_MODE[rpMode]||''):'')+(mem.summarized?'\n\nIngatan panjang aktif: blok INGATAN JANGKA PANJANG adalah riwayat nyata chat ini — jangan mengaku lupa, jangan tanya ulang hal yang sudah ada di sana.':'');
  let full='';
  if(settings.provider==='gemini'){
   const web=szWebOn(maxTok,hist),srcs=[];window.__szLastSources=[];window.__szLastWebNote=settings.webSearch!==false&&!web&&maxTok!==1?'':'';
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:streamGenerateContent?alt=sse&key=${settings.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:settings.system+(web?'\nGunakan pencarian web untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.':'')}]},contents:szCleanHist(hist).map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),...(web?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:+settings.temp,...(maxTok?{maxOutputTokens:maxTok}:{})}})});
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:streamGenerateContent?alt=sse&key=${settings.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sys+(web?'\nGunakan pencarian web untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.':'')}]},contents:szCleanHist(hist).map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),...(web?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:+settings.temp,...(maxTok?{maxOutputTokens:maxTok}:{})}})});
   if(!r.ok){if(web&&r.status===429){window.__szNoWebOnce=true;window.__szLastWebNote='Kuota Cari Web habis (429) — jawaban ini tanpa pencarian web.';return callAI(hist,maxTok,onText)}await szErr(r,web?'Cari Web Gemini':'Gemini')}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
@@ -190,7 +251,7 @@ async function callAI(hist,maxTok,onText){
    buf=buf.slice(buf.lastIndexOf('\n')+1)}
  }else if(settings.provider==='openai'&&szWebOn(maxTok,hist)){
   const srcs=[];window.__szLastSources=[];window.__szLastWebNote='';
-  const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_output_tokens:maxTok}:{}),instructions:settings.system+'\nGunakan web search untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.',input:szCleanHist(hist).map(m=>({role:m.role,content:m.content})),tools:[{type:'web_search'}]})});
+  const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_output_tokens:maxTok}:{}),instructions:sys+'\nGunakan web search untuk info terbaru (cuaca, skor, berita, harga) dan sebutkan faktanya dengan jelas.',input:szCleanHist(hist).map(m=>({role:m.role,content:m.content})),tools:[{type:'web_search'}]})});
   if(!r.ok){if(r.status===429){window.__szNoWebOnce=true;window.__szLastWebNote='Kuota Cari Web habis (429) — jawaban ini tanpa pencarian web.';return callAI(hist,maxTok,onText)}await szErr(r,'Cari Web OpenAI (model mungkin tidak mendukung web search)')}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
@@ -206,7 +267,7 @@ async function callAI(hist,maxTok,onText){
   window.__szLastWebNote=(settings.webSearch!==false&&maxTok!==1&&(settings.provider==='openrouter'||settings.provider==='custom'))?'Cari Web belum didukung untuk '+(settings.provider==='openrouter'?'OpenRouter':'Custom')+' — jawaban ini tanpa pencarian web, info terbaru bisa tidak akurat. Pakai Gemini atau OpenAI untuk Cari Web.':'';
   const base=settings.provider==='custom'?(settings.baseUrl||'').replace(/\/$/,''):settings.provider==='openrouter'?'https://openrouter.ai/api/v1':'https://api.openai.com/v1';
   if(!base)throw new Error('Base URL custom kosong.');
-  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_tokens:maxTok}:{}),messages:[{role:'system',content:settings.system},...szCleanHist(hist).map(m=>({role:m.role,content:m.content}))]})});
+  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.apiKey},body:JSON.stringify({model:settings.model,temperature:+settings.temp,stream:true,...(maxTok?{max_tokens:maxTok}:{}),messages:[{role:'system',content:sys},...szCleanHist(hist).map(m=>({role:m.role,content:m.content}))]})});
   if(!r.ok)await szErr(r,settings.provider==='openai'?'OpenAI':settings.provider);
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
@@ -222,7 +283,7 @@ async function ask(text,refresh){let s=active();
  const ai={role:'assistant',content:'…',ts:Date.now()};s.messages.push(ai);s.updatedAt=Date.now();persist();renderChat();renderHist();
  if(!settings.apiKey){ai.content='API Key belum diatur. Buka Pengaturan → API Key & Koneksi untuk menghubungkan provider.';persist();renderChat();return}
  const webAttempt=szWebOn(0,s.messages.slice(0,-1));
- try{ai.content='';await callAI(s.messages.slice(0,-1),0,t=>{ai.content=t;let el=document.querySelector('.msg:last-child');if(el&&el.classList.contains('thinking')){if(!t.trim())return;renderChat();el=document.querySelector('.msg:last-child')}if(el){const tn=[...el.childNodes].find(n=>n.nodeType===3);if(tn)tn.textContent=t;else el.insertBefore(document.createTextNode(t),el.querySelector('.acts'))}$('main').scrollTop=$('main').scrollHeight});
+ try{ai.content='';await callAI(s.messages.slice(0,-1),0,t=>{ai.content=t;let el=document.querySelector('.msg:last-child');if(el&&el.classList.contains('thinking')){if(!t.trim())return;renderChat();el=document.querySelector('.msg:last-child')}if(el){const mdEl=el.querySelector('.sz-md');if(mdEl&&window.__szMd)mdEl.innerHTML=window.__szMd(t);else{const tn=[...el.childNodes].find(n=>n.nodeType===3);if(tn)tn.textContent=t;else el.insertBefore(document.createTextNode(t),el.querySelector('.acts'))}}$('main').scrollTop=$('main').scrollHeight});
   ai.sources=window.__szLastSources||[];ai.webNote=window.__szLastWebNote||'';
   if(webAttempt&&!ai.sources.length&&!ai.webNote)ai.webNote='Cari Web aktif, tapi provider tidak mengembalikan sumber untuk jawaban ini.';
   if(!ai.content)ai.content='Tidak ada jawaban.'}catch(e){ai.content='Gagal: '+e.message;ai.retryNoWeb=!!webAttempt&&e.status!==429}
@@ -1281,8 +1342,7 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
  var LEN={singkat:350,sedang:900,panjang:0};
  var origCall=callAI;
  callAI=function(hist,maxTok,onText){
-  var mem=+settings.memory||0;
-  var h=mem>0?hist.slice(-mem):hist;
+  var h=hist; /* ingatan penuh; ringkasan bergulir di callAI bila lewat budget provider */
   var mt=maxTok||LEN[settings.answerLen||'sedang']||0;
   return origCall(h,mt,settings.stream===false?null:onText);
  };
@@ -1366,8 +1426,8 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
    +'<p class="sub" id="szTempDesc"></p><input id="fTemp" type="range" min="0" max="1" step="0.1" value="'+settings.temp+'"></div>'
    +'<div class="sz-card"><h3>Panjang jawaban</h3><p class="sub">Batas panjang tiap balasan AI</p>'
    +seg('szLen',[['singkat','Singkat'],['sedang','Sedang'],['panjang','Panjang']],settings.answerLen||'sedang')+'</div>'
-   +'<div class="sz-card"><h3>Ingatan percakapan</h3><p class="sub">Berapa pesan terakhir yang dikirim ke AI</p>'
-   +seg('szMem',[['10','10 pesan'],['30','30 pesan'],['0','Semua']],settings.memory||0)+'</div>'
+   +'<div class="sz-card"><h3>Ingatan percakapan</h3><p class="sub">Riwayat penuh dikirim ke semua provider. Chat sangat panjang otomatis diringkas bergulir (nama, karakter, aturan tetap diingat), pesan terakhir tetap utuh.</p>'
+   +seg('szMem',[['0','Semua + ringkasan']],0)+'</div>'
    +'<div class="sz-card"><div class="sz-switch-row"><div class="tx"><b>Jawaban bertahap</b><small>Teks muncul sambil AI menulis</small></div>'
    +'<button type="button" class="sz-switch'+(settings.stream===false?'':' on')+'" id="szStream" aria-label="Jawaban bertahap"></button></div></div>'
    +'<div class="sz-card"><div class="sz-switch-row"><div class="tx"><b>Cari Web</b><small id="szWebDesc"></small></div>'
@@ -1395,7 +1455,7 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
   webSw.onclick=function(){web=!web;webSw.classList.toggle('on',web)};
   $id('fSave').onclick=function(){
    settings.system=sys.value;settings.temp=temp.value;
-   settings.answerLen=len;settings.memory=+mem;settings.stream=stream;settings.webSearch=web;
+   settings.answerLen=len;settings.memory=0;settings.stream=stream;settings.webSearch=web;
    save(LS.set,settings);toast('Tersimpan');settingsHome()};
  }
  var origPage=settingsPage;
@@ -1554,7 +1614,8 @@ button:active,.tile:active,.row:active{transform:scale(.975)}
   if(!cur)return;
   if(tab==='prev'&&(cur.lang==='html'||cur.lang==='htm'||cur.lang==='svg')){
    var doc=cur.code;
-   if(!/<!doctype html|<html[\s>]/i.test(doc))doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+doc+'</body></html>';
+   if(!/<!doctype html|<html[\s>]/i.test(doc))doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+doc+'
+</body></html>';
    bodyEl.innerHTML='<iframe sandbox="allow-scripts" title="Pratinjau artifak"></iframe>';
    bodyEl.querySelector('iframe').srcdoc=doc;
   }else{
@@ -3287,4 +3348,255 @@ html[data-theme="light"] #drawerNew::after{color:#0A5FD6;background:linear-gradi
  },true);
 })();</script>
 <script id="sz-fix-v34">/* Browser dihapus dari drawer; pintasan ikon native + panel link tetap */(function(){function kill(){var b=document.getElementById('navBrowser');if(b)b.remove()}kill();new MutationObserver(kill).observe(document.documentElement,{childList:true,subtree:true})})();</script>
+<style id="sz-fix-v35">
+/* v35: scrollbar kanan dibuang TOTAL (kedip-kedip) — scroll tetap jalan,
+   indikatornya yang hilang. Termasuk overlay .sz-sbar v31 + native semua area. */
+.sz-sbar{display:none!important}
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;background:transparent!important}
+*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{background:transparent!important;border:0!important}
+/* v35: format chat markdown + RP — nama bold, action miring warna lembut,
+   dialog biasa terang, paragraf rapi */
+.msg{white-space:normal}
+.sz-md{line-height:1.68;overflow-wrap:anywhere}
+.sz-md p{margin:0 0 11px}
+.sz-md p:last-child{margin-bottom:0}
+.sz-md strong{font-weight:800;color:#fff}
+.sz-md .sz-rp-name{font-weight:850;color:#BFE3FF;letter-spacing:.01em}
+.sz-md em,.sz-md .sz-rp-action{font-style:italic;color:rgba(168,216,255,.90)}
+.sz-md .sz-rp-dialog{color:#fff;font-weight:520}
+.sz-md h1,.sz-md h2,.sz-md h3,.sz-md h4{margin:14px 0 8px;line-height:1.3;color:#fff;font-weight:820}
+.sz-md h1{font-size:20px}.sz-md h2{font-size:17.5px}.sz-md h3{font-size:15.5px}.sz-md h4{font-size:14.5px}
+.sz-md h1:first-child,.sz-md h2:first-child,.sz-md h3:first-child,.sz-md h4:first-child{margin-top:0}
+.sz-md ul,.sz-md ol{margin:0 0 11px;padding-left:22px}
+.sz-md li{margin:3px 0}
+.sz-md li::marker{color:rgba(168,216,255,.85)}
+.sz-md blockquote{margin:0 0 11px;padding:2px 0 2px 13px;border-left:3px solid rgba(10,132,255,.75);color:rgba(225,242,255,.92)}
+.sz-md hr{border:0;height:1px;margin:15px 0;background:linear-gradient(90deg,transparent,rgba(168,216,255,.55),transparent)}
+.sz-md code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;padding:2px 7px;border-radius:8px;background:rgba(10,20,40,.55);border:1px solid rgba(168,216,255,.28);color:#D8F1FF;overflow-wrap:anywhere}
+.sz-md a{color:#8FD0FF;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.sz-md del{opacity:.65}
+.msg.user .sz-md em,.msg.user .sz-md .sz-rp-action{color:rgba(225,244,255,.95)}
+html[data-theme="light"] .sz-md strong,html[data-theme="light"] .sz-md h1,html[data-theme="light"] .sz-md h2,
+html[data-theme="light"] .sz-md h3,html[data-theme="light"] .sz-md h4{color:#0B2A4A}
+html[data-theme="light"] .sz-md .sz-rp-name{color:#0A5FD6}
+html[data-theme="light"] .sz-md em,html[data-theme="light"] .sz-md .sz-rp-action{color:rgba(10,95,180,.88)}
+html[data-theme="light"] .sz-md .sz-rp-dialog{color:#0B2A4A}
+html[data-theme="light"] .msg.user .sz-md strong,html[data-theme="light"] .msg.user .sz-md .sz-rp-dialog{color:#fff}
+html[data-theme="light"] .msg.user .sz-md .sz-rp-name{color:#D8F1FF}
+html[data-theme="light"] .msg.user .sz-md em,html[data-theme="light"] .msg.user .sz-md .sz-rp-action{color:rgba(225,244,255,.95)}
+html[data-theme="light"] .sz-md code{background:rgba(255,255,255,.65);border-color:rgba(10,110,230,.25);color:#0A4E9E}
+html[data-theme="light"] .sz-md a{color:#0A5FD6}
+</style>
+<script id="sz-fix-v35-js">(function(){
+ /* Scrollbar overlay v31 dicabut dari DOM, jangan muncul lagi */
+ function killBars(){document.querySelectorAll('.sz-sbar').forEach(function(b){b.remove()})}
+ killBars();
+ new MutationObserver(killBars).observe(document.body,{childList:true});
+ setInterval(killBars,4000);
+
+ /* ===== Markdown chat + format RP ===== */
+ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function inline(t){
+  var codes=[];
+  t=t.replace(/`([^`\n]+)`/g,function(m,c){codes.push(c);return '\u0001'+(codes.length-1)+'\u0001'});
+  t=esc(t);
+  /* tautan [teks](https://...) */
+  t=t.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  /* ***bold miring*** */
+  t=t.replace(/\*\*\*([^*\n]+)\*\*\*/g,'<strong><em class="sz-rp-action">$1</em></strong>');
+  /* **Nama:** di awal baris/paragraf = nama pembicara RP */
+  t=t.replace(/(^|&gt;\s*|\s)\*\*([^*\n:]{1,40}?)(:?)\*\*/g,function(m,pre,name,colon){
+   var isName=colon===':'||/^[A-ZÀ-Þ][\wÀ-ÿ.'-]*( [A-ZÀ-Þ][\wÀ-ÿ.'-]*){0,3}$/.test(name.trim());
+   return pre+(isName?'<strong class="sz-rp-name">'+name+(colon?':':'')+'</strong>':'<strong>'+name+'</strong>');
+  });
+  /* *action* / _action_ = miring warna lembut (bukan ** sisa, bukan perkalian) */
+  t=t.replace(/(^|[^*\w])\*([^*\n]+?)\*(?=[^*\w]|$)/g,'$1<em class="sz-rp-action">$2</em>');
+  t=t.replace(/(^|[^\w])_([^_\n]+?)_(?=[^\w]|$)/g,'$1<em class="sz-rp-action">$2</em>');
+  t=t.replace(/~~([^~\n]+)~~/g,'<del>$1</del>');
+  /* dialog bertanda kutip: biasa, terang, tidak miring/bold */
+  t=t.replace(/&quot;([^&\n][^<]*?)&quot;/g,'<span class="sz-rp-dialog">&quot;$1&quot;</span>');
+  t=t.replace(/“([^<\n]+?)”/g,'<span class="sz-rp-dialog">“$1”</span>');
+  t=t.replace(/\u0001(\d+)\u0001/g,function(m,i){return '<code>'+esc(codes[+i])+'</code>'});
+  return t;
+ }
+ function isRpLine(l){
+  return /^\s*\*\*[^*\n]{1,40}(:\*\*|\*\*\s*:)/.test(l)      /* **Nama:** ... */
+      ||/^\s*\*[^*\n]+\*\s*$/.test(l)                        /* *action* satu baris */
+      ||/^\s*\*[^*\n]+\*\s+\S/.test(l);                      /* *action* lalu dialog */
+ }
+ function md(src){
+  var lines=String(src||'').replace(/\r\n?/g,'\n').split('\n'),out=[],para=[],list=null,quote=[];
+  function flushPara(){if(para.length){out.push('<p>'+para.map(inline).join('<br>')+'</p>');para=[]}}
+  function flushList(){if(list){out.push('<'+list.tag+'>'+list.items.map(function(i){return '<li>'+inline(i)+'</li>'}).join('')+'</'+list.tag+'>');list=null}}
+  function flushQuote(){if(quote.length){out.push('<blockquote>'+quote.map(inline).join('<br>')+'</blockquote>');quote=[]}}
+  function flushAll(){flushPara();flushList();flushQuote()}
+  lines.forEach(function(raw){
+   var l=raw.replace(/\s+$/,'');
+   if(!l.trim()){flushAll();return}
+   var h=l.match(/^(#{1,4})\s+(.*)$/);
+   if(h){flushAll();out.push('<h'+h[1].length+'>'+inline(h[2])+'</h'+h[1].length+'>');return}
+   if(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)){flushAll();out.push('<hr>');return}
+   var q=l.match(/^\s*>\s?(.*)$/);
+   if(q){flushPara();flushList();quote.push(q[1]);return}
+   var ul=l.match(/^\s*[-*+]\s+(.*)$/),ol=l.match(/^\s*\d+[.)]\s+(.*)$/);
+   if(ul||ol){
+    flushPara();flushQuote();
+    var tag=ul?'ul':'ol';
+    if(!list||list.tag!==tag){flushList();list={tag:tag,items:[]}}
+    list.items.push((ul||ol)[1]);return;
+   }
+   flushList();flushQuote();
+   /* Baris RP (nama/action) selalu paragraf sendiri biar dialog kebaca */
+   if(isRpLine(l)){flushPara();para.push(l.trim());flushPara();return}
+   para.push(l.trim());
+  });
+  flushAll();
+  return out.join('');
+ }
+ window.__szMd=md;
+
+ function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h}
+ var busy=false;
+ function format(){
+  if(busy)return;
+  var s=(typeof active==='function')?active():null;
+  document.querySelectorAll('#msgs .msg:not(.thinking)').forEach(function(el){
+   var m=s&&s.messages[+el.dataset.i];
+   if(!m||typeof m.content!=='string'||!m.content.trim()||m.content==='…')return;
+   var key=hash(m.content);
+   if(el.dataset.szmd===key)return;
+   /* Pesan berkode: blok kode/artifak diurus v16, teks di sekitarnya diformat di sini */
+   var codeBody=el.querySelector('.sz-msg-body');
+   busy=true;
+   try{
+    if(codeBody){
+     codeBody.querySelectorAll(':scope > div:not(.sz-code)').forEach(function(d){
+      if(d.dataset.szmdSeg)return;
+      d.dataset.szmdSeg='1';d.className='sz-md';d.innerHTML=md(d.textContent);
+     });
+     el.dataset.szmd=key;
+    }else if(m.content.indexOf('```')===-1){
+     var logo=el.querySelector('.ai-logo'),acts=el.querySelector('.acts'),
+         src=el.querySelector('.sz-sources'),note=el.querySelector('.sz-webnote');
+     var body=document.createElement('div');body.className='sz-md';body.innerHTML=md(m.content);
+     el.innerHTML='';
+     if(logo)el.appendChild(logo);
+     el.appendChild(body);
+     if(src)el.appendChild(src);
+     if(note)el.appendChild(note);
+     if(acts)el.appendChild(acts);
+     el.dataset.szmd=key;
+    }
+    /* berkode tapi v16 belum jalan: tunggu mutasi berikutnya */
+   }finally{busy=false}
+  });
+ }
+ var msgs=document.getElementById('msgs');
+ if(msgs){
+  var t=null;
+  new MutationObserver(function(){
+   killBars();
+   clearTimeout(t);t=setTimeout(format,30);
+  }).observe(msgs,{childList:true,subtree:true,characterData:true});
+ }
+ format();setTimeout(format,300);setTimeout(format,1200);
+})();
+</script>
+
+<style id="sz-fix-v36">
+/* v36: IC/OOC beda format — OOC kotak putus-putus redup + chip label,
+   IC label aksen solid; bubble user OOC ikut beda. Aksen biru saja. */
+.sz-md p.sz-ooc{border:1px dashed rgba(168,216,255,.45);border-radius:14px;padding:9px 12px;background:rgba(10,132,255,.07);color:rgba(225,242,255,.88);font-size:.94em}
+.sz-md .sz-ooc-inline{border:1px dashed rgba(168,216,255,.4);border-radius:9px;padding:1px 7px;background:rgba(10,132,255,.07);color:rgba(225,242,255,.88);font-size:.93em}
+.sz-mode-chip{display:flex;width:fit-content;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:999px;margin:0 0 7px;vertical-align:middle}
+.sz-mode-chip.ooc{border:1px dashed rgba(168,216,255,.55);color:rgba(191,227,255,.95);background:rgba(10,132,255,.08)}
+.sz-mode-chip.ic{border:1px solid rgba(10,132,255,.85);color:#D8F1FF;background:rgba(10,132,255,.28)}
+.sz-md p.sz-ic-head{margin:0 0 7px}
+.msg.user.sz-ooc-msg{border:1px dashed rgba(168,216,255,.55)!important;background:rgba(10,132,255,.10)!important}
+#szModeChip{display:none;align-items:center;font-size:11.5px;font-weight:750;padding:6px 11px;border-radius:999px;white-space:nowrap}
+#szModeChip.on{display:inline-flex}
+#szModeChip.ooc{border:1px dashed rgba(168,216,255,.6);color:rgba(191,227,255,.95);background:rgba(10,132,255,.08)}
+#szModeChip.ic{border:1px solid rgba(10,132,255,.9);color:#D8F1FF;background:rgba(10,132,255,.30)}
+html[data-theme="light"] .sz-md p.sz-ooc,html[data-theme="light"] .sz-md .sz-ooc-inline{color:rgba(11,42,74,.85);border-color:rgba(10,95,180,.45);background:rgba(10,132,255,.06)}
+html[data-theme="light"] .sz-mode-chip.ooc{color:#0A5FD6;border-color:rgba(10,95,180,.55)}
+html[data-theme="light"] .sz-mode-chip.ic{color:#fff}
+html[data-theme="light"] #szModeChip.ooc{color:#0A5FD6;border-color:rgba(10,95,180,.6)}
+html[data-theme="light"] #szModeChip.ic{color:#fff}
+</style>
+<script id="sz-fix-v36-js">(function(){
+ function modeOf(t){
+  t=String(t||'');var low=t.toLowerCase();
+  var ooc=/^\s*(\(\(|\(ooc\)|\[ooc\]|ooc\s*[:\-])/i.test(t)||/\(\([^)]+\)\)/.test(t)||/\b(ooc dulu|keluar karakter|keluar peran|bicara sebagai ai|sebagai ai aja|di luar peran|di luar karakter|jangan rp dulu|pause rp|jeda rp)\b/.test(low);
+  var ic=/^\s*(\(ic\)|\[ic\]|ic\s*[:\-])/i.test(t)||/\b(balik ic|kembali ic|lanjut ic|masuk karakter|balik ke karakter|lanjut rp|lanjutkan rp)\b/.test(low);
+  if(ooc&&ic)return 'mixed';if(ooc)return 'ooc';if(ic)return 'ic';return '';
+ }
+ window.__szRpModeOf=modeOf;
+ function chip(kind,label){var c=document.createElement('span');c.className='sz-mode-chip '+kind;c.textContent=label;return c}
+ function decorate(){
+  var s=(typeof active==='function')?active():null;
+  document.querySelectorAll('#msgs .msg:not(.thinking)').forEach(function(el){
+   var m=s&&s.messages[+el.dataset.i];
+   if(m&&m.role==='user'){
+    var md=modeOf(m.content);
+    el.classList.toggle('sz-ooc-msg',md==='ooc');
+   }
+   el.querySelectorAll('.sz-md > p:not([data-szicooc])').forEach(function(p){
+    if(/\(\([^)]+\)\)/.test(p.textContent)&&!/^\s*\(\([\s\S]+\)\)\s*$/.test(p.textContent.trim()))
+     p.innerHTML=p.innerHTML.replace(/\(\(([^)]+)\)\)/g,'<span class="sz-ooc-inline">OOC: $1</span>');
+    var txt=p.textContent.trim();
+    var strong=p.querySelector(':scope > strong.sz-rp-name');
+    var label=strong?strong.textContent.trim():'';
+    if(/^OOC:?$/i.test(label)||/^OOC\s*[:\-]/i.test(txt)){
+     p.dataset.szicooc='ooc';p.classList.add('sz-ooc');
+     if(strong&&/^OOC:?$/i.test(label))strong.remove();
+     else p.innerHTML=p.innerHTML.replace(/^\s*OOC\s*[:\-]\s*/i,'');
+     p.insertBefore(chip('ooc','OOC · di luar peran'),p.firstChild);
+     p.insertBefore(document.createElement('br'),p.children[1]||null);
+    }else if(/^\s*\(\([\s\S]+\)\)\s*$/.test(txt)){
+     p.dataset.szicooc='ooc';p.classList.add('sz-ooc');
+     p.innerHTML=p.innerHTML.replace(/^\s*\(\(/,'').replace(/\)\)\s*$/,'');
+     p.insertBefore(chip('ooc','OOC · di luar peran'),p.firstChild);
+     p.insertBefore(document.createElement('br'),p.children[1]||null);
+    }else if(/^IC:?$/i.test(label)||/^IC\s*[:\-]/i.test(txt)){
+     p.dataset.szicooc='ic';p.classList.add('sz-ic-head');
+     if(strong&&/^IC:?$/i.test(label))strong.remove();
+     else p.innerHTML=p.innerHTML.replace(/^\s*IC\s*[:\-]\s*/i,'');
+     p.insertBefore(chip('ic','IC · dalam peran'),p.firstChild);
+     if(p.textContent.trim()!=='IC · dalam peran')p.insertBefore(document.createElement('br'),p.children[1]||null);
+    }else if(/\(\([^)]+\)\)/.test(txt)){
+     p.dataset.szicooc='mixed';
+     p.innerHTML=p.innerHTML.replace(/\(\(([^)]+)\)\)/g,'<span class="sz-ooc-inline">OOC: $1</span>');
+    }else p.dataset.szicooc='-';
+   });
+  });
+ }
+ var msgs=document.getElementById('msgs'),t=null;
+ if(msgs)new MutationObserver(function(){clearTimeout(t);t=setTimeout(decorate,70)}).observe(msgs,{childList:true,subtree:true,characterData:true});
+ decorate();setTimeout(decorate,400);setTimeout(decorate,1400);
+
+ /* Chip mode di composer: ketik OOC:/((...))/IC: langsung kelihatan tujuannya */
+ function ensureChip(){
+  var prompt=document.getElementById('prompt');if(!prompt||document.getElementById('szModeChip'))return;
+  var row=prompt.closest('form')&&prompt.closest('form').querySelector('.comp-row');if(!row)return;
+  var c=document.createElement('span');c.id='szModeChip';
+  var send=document.getElementById('send');
+  if(send&&send.parentNode===row)row.insertBefore(c,send);else row.appendChild(c);
+  function rpActive(){
+   try{var s=(typeof active==='function')?active():null;
+    return !!(s&&typeof szRpWanted==='function'&&szRpWanted(s.messages||[]))}catch(e){return false}
+  }
+  function sync(){
+   /* Chip IC/OOC cuma saat sesi RP aktif; chat biasa selalu sembunyi,
+      walau drafnya kebetulan diawali OOC:/IC:. */
+   var md=rpActive()?modeOf(prompt.value):'';
+   c.className=md?('on '+(md==='ic'?'ic':'ooc')):'';
+   c.textContent=md==='ooc'?'OOC · ke AI':md==='ic'?'IC · ke karakter':md==='mixed'?'IC + OOC':'';
+  }
+  prompt.addEventListener('input',sync);sync();
+  setInterval(sync,600); /* ikut pindah chat / RP baru aktif / RP berhenti */
+ }
+ ensureChip();setInterval(ensureChip,1500);
+})();
+</script>
 </body></html>
