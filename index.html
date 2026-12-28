@@ -20860,5 +20860,15 @@ body.sz-lp-open #view-chat{filter:blur(6px);transition:filter .3s ease}
 setInterval(function(){document.body.classList.toggle('sz-lp-open',!!document.querySelector('.sz-lp-sheet'));},200);
 </script>
 <style id="sz-sheet-smoother">.sz-lp-sheet{animation:sz-sheet-smooth .45s cubic-bezier(.16,1.12,.3,1) both!important;will-change:transform,opacity}body.sz-lp-open #view-chat{filter:blur(8px);transition:filter .45s ease}</style>
+
+<script id="sz-drawer-right-close">
+document.addEventListener('click',function(e){
+  var dr=document.getElementById('navDrawer');
+  if(!dr||!dr.classList.contains('dp-open'))return;
+  if(e.target.closest('#navDrawer'))return;
+  dr.classList.remove('dp-open');dr.setAttribute('aria-hidden','true');
+  var ov=document.getElementById('drawerOverlay');if(ov){ov.style.opacity='0';ov.style.pointerEvents='none';}
+},true);
+</script>
 </body>
 </html>
