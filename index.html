@@ -134,10 +134,10 @@ let editing=null;
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function active(){return sessions.find(s=>s.id===activeId)}
-function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='view-'+v));$('composerWrap').style.display=v==='settings'?'none':'';$('title').textContent=v==='settings'?'Pengaturan':(active()?.title||'SanzzAI')}
+function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='view-'+v));$('composerWrap').style.display=v==='settings'?'none':'';$('title').textContent=v==='settings'?'Pengaturan':v==='home'?'SanzzAI':(active()?.title||'SanzzAI')}
 function renderHist(){const q=$('search').value.toLowerCase();$('histList').innerHTML=sessions.filter(s=>s.title.toLowerCase().includes(q)).map(s=>`<button data-id="${s.id}" class="${s.id===activeId?'on':''}">${esc(s.title)}<small>${new Date(s.updatedAt).toLocaleDateString('id-ID')}</small></button>`).join('')||'<div class="notice">Belum ada chat</div>';
  document.querySelectorAll('#histList button').forEach(b=>b.onclick=()=>{activeId=b.dataset.id;localStorage.setItem(LS.a,activeId);document.body.classList.remove('drawer-open');renderChat()})}
-function renderChat(){const s=active();if(!s||!s.messages.length){show('home');renderHome();return}show('chat');
+function renderChat(){const s=active();if(!s||!s.messages.length){if(s){sessions=sessions.filter(x=>x.id!==s.id);activeId=null;localStorage.removeItem(LS.a);persist();renderHist()}show('home');renderHome();return}show('chat');
  $('msgs').innerHTML=s.messages.map((m,i)=>m.role==='user'
   ?`<div class="msg user" data-i="${i}">${esc(m.content)}</div>`
   :(!m.content||m.content==='…')
@@ -1032,6 +1032,9 @@ header{margin:calc(10px + env(safe-area-inset-top)) 20px 0}
  }
  // Render riwayat dengan tombol edit nama + hapus per chat
  renderHist=function(){
+  var before=sessions.length;
+  sessions=sessions.filter(function(s){return s.messages&&s.messages.length});
+  if(sessions.length!==before){if(activeId&&!sessions.some(function(s){return s.id===activeId})){activeId=null;localStorage.removeItem(LS.a)}persist()}
   var q=document.getElementById('search').value.toLowerCase();
   var rows=sessions.filter(function(s){return s.title.toLowerCase().includes(q)});
   document.getElementById('histList').innerHTML=rows.map(function(s){
